@@ -75,6 +75,9 @@ export async function GET(req: NextRequest) {
     const format = searchParams.get("format") ?? "csv";
 
     if (format === "csv") {
+        const purgedDaysCount = await prisma.analyticsDayState.count({
+            where: { workspaceId, status: "PURGED" },
+        });
         const encoder = new TextEncoder();
         const header = "Timestamp,Link Label,URL,Referrer,Country,Device Type,User Agent\r\n";
 
@@ -102,6 +105,7 @@ export async function GET(req: NextRequest) {
             headers: {
                 "Content-Type": "text/csv; charset=utf-8",
                 "Content-Disposition": `attachment; filename="analytics-export.csv"`,
+                "X-Analytics-Raw-Purged-Days": String(purgedDaysCount),
             },
         });
     }
@@ -159,19 +163,28 @@ export async function GET(req: NextRequest) {
 
         const limit = Math.max(1, Math.min(2000, limitParam ? Number.parseInt(limitParam, 10) || 500 : 500));
 
-        const clicks = await prisma.clickEvent.findMany({
-            where: { workspaceId },
-            orderBy: { id: "asc" },
-            take: limit + 1,
-            ...(cursorParam ? { skip: 1, cursor: { id: cursorParam } } : {}),
-            include: { link: true },
-        });
+        const [clicks, purgedDaysCount] = await Promise.all([
+            prisma.clickEvent.findMany({
+                where: { workspaceId },
+                orderBy: { id: "asc" },
+                take: limit + 1,
+                ...(cursorParam ? { skip: 1, cursor: { id: cursorParam } } : {}),
+                include: { link: true },
+            }),
+            prisma.analyticsDayState.count({
+                where: { workspaceId, status: "PURGED" },
+            }),
+        ]);
 
         const hasMore = clicks.length > limit;
         const page = hasMore ? clicks.slice(0, limit) : clicks;
         const nextCursor = hasMore ? page[page.length - 1].id : null;
 
-        return NextResponse.json({ clicks: page, nextCursor });
+        return NextResponse.json({
+            clicks: page,
+            nextCursor,
+            purgedDaysCount,
+        });
     }
 
     return NextResponse.json(
