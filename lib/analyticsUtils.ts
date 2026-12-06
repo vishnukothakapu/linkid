@@ -97,6 +97,30 @@ export function utcDayEndExclusive(date: Date): Date {
     return new Date(start.getTime() + 24 * 60 * 60 * 1000);
 }
 
+export function utcDayShift(base: Date, shiftDays: number): Date {
+    const start = utcDayStart(base);
+    return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() + shiftDays));
+}
+
+export function formatUtcDate(date: Date): string {
+    return utcDayStart(date).toISOString().slice(0, 10);
+}
+
+export function parseUtcDate(raw: string): Date | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+    if (!match) return null;
+
+    const year = Number.parseInt(match[1], 10);
+    const month = Number.parseInt(match[2], 10);
+    const day = Number.parseInt(match[3], 10);
+
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+    if (parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) return null;
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 export type ParsedRangeDays = { days: number | null } | { error: string };
 
 /**

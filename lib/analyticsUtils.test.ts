@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { detectDeviceType, parseRangeDays } from "@/lib/analyticsUtils";
+import { detectDeviceType, formatUtcDate, parseRangeDays, parseUtcDate, utcDayEndExclusive, utcDayShift, utcDayStart } from "@/lib/analyticsUtils";
 
 // Chromium's Android tablet UAs omit Mobile, including after UA reduction.
 // https://www.chromium.org/updates/ua-reduction/
@@ -70,4 +70,17 @@ test("parseRangeDays rejects out-of-range, negative, and invalid string values",
     assert.deepStrictEqual(parseRangeDays("abc"), expectedError);
     assert.deepStrictEqual(parseRangeDays("NaN"), expectedError);
     assert.deepStrictEqual(parseRangeDays("Infinity"), expectedError);
+});
+
+test("UTC day helpers handle midnight boundaries and leap years accurately", () => {
+    const endOfDay = new Date("2024-02-29T23:59:59.999Z");
+    assert.strictEqual(utcDayStart(endOfDay).toISOString(), "2024-02-29T00:00:00.000Z");
+    assert.strictEqual(utcDayEndExclusive(endOfDay).toISOString(), "2024-03-01T00:00:00.000Z");
+    assert.strictEqual(utcDayShift(endOfDay, 1).toISOString(), "2024-03-01T00:00:00.000Z");
+    assert.strictEqual(utcDayShift(endOfDay, -30).toISOString(), "2024-01-30T00:00:00.000Z");
+    assert.strictEqual(formatUtcDate(endOfDay), "2024-02-29");
+    assert.strictEqual(parseUtcDate("2024-02-29")?.toISOString(), "2024-02-29T00:00:00.000Z");
+    assert.strictEqual(parseUtcDate("2025-02-29"), null);
+    assert.strictEqual(parseUtcDate("2025-13-01"), null);
+    assert.strictEqual(parseUtcDate("invalid"), null);
 });

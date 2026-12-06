@@ -1,25 +1,11 @@
 import { NextResponse } from "next/server";
 
-import { recomputeDailyAnalyticsForDate } from "@/lib/analytics";
-
-function toUtcDateFromInput(raw: string): Date | null {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
-    if (!match) return null;
-
-    const year = Number.parseInt(match[1], 10);
-    const month = Number.parseInt(match[2], 10);
-    const day = Number.parseInt(match[3], 10);
-
-    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-
-    const parsed = new Date(Date.UTC(year, month - 1, day));
-    if (parsed.getUTCMonth() !== month - 1) return null;
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-
-function utcDayShift(base: Date, shift: number): Date {
-    return new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() + shift));
-}
+import {
+    FinalizedAnalyticsDayError,
+    PurgedAnalyticsDataError,
+    recomputeDailyAnalyticsForDate,
+} from "@/lib/analytics";
+import { parseUtcDate, utcDayShift } from "@/lib/analyticsUtils";
 
 export async function POST(req: Request) {
     const cronSecret = process.env.ANALYTICS_CRON_SECRET;
@@ -50,9 +36,23 @@ export async function POST(req: Request) {
             : 1;
     const daysBack = Math.max(1, Math.min(30, Math.floor(daysBackInput)));
 
+    const mode = body.mode === "repair" ? "repair" : "safe";
+    if (body.mode !== undefined && body.mode !== "safe" && body.mode !== "repair") {
+        return NextResponse.json(
+            { error: "mode must be 'safe' or 'repair'" },
+            { status: 400 }
+        );
+    }
+
+    const workspaceId =
+        typeof body.workspaceId === "string" && body.workspaceId.trim()
+            ? body.workspaceId.trim()
+            : undefined;
+    const skipFinalized = Boolean(body.skipFinalized);
+
     let dateBase = utcDayShift(new Date(), -1);
     if (typeof body.date === "string") {
-        const parsed = toUtcDateFromInput(body.date);
+        const parsed = parseUtcDate(body.date);
         if (!parsed) {
             return NextResponse.json(
                 { error: "date must be in YYYY-MM-DD format" },
@@ -62,15 +62,41 @@ export async function POST(req: Request) {
         dateBase = parsed;
     }
 
-    const output: Array<{ date: string; rows: number }> = [];
+    const output: Array<{
+        date: string;
+        rows: number;
+        workspacesRecomputed: number;
+        skippedFinalized: Array<{ workspaceId: string; date: string; status: string }>;
+    }> = [];
 
-    for (let i = 0; i < daysBack; i += 1) {
-        const date = utcDayShift(dateBase, -i);
-        const result = await recomputeDailyAnalyticsForDate(date);
-        output.push({
-            date: date.toISOString().slice(0, 10),
-            rows: result.rows,
-        });
+    try {
+        for (let i = 0; i < daysBack; i += 1) {
+            const date = utcDayShift(dateBase, -i);
+            const result = await recomputeDailyAnalyticsForDate(date, {
+                workspaceId,
+                mode,
+                skipFinalized,
+            });
+            output.push({
+                date: date.toISOString().slice(0, 10),
+                rows: result.rows,
+                workspacesRecomputed: result.workspacesRecomputed,
+                skippedFinalized: result.skippedFinalized,
+            });
+        }
+    } catch (error) {
+        if (error instanceof PurgedAnalyticsDataError || error instanceof FinalizedAnalyticsDayError) {
+            return NextResponse.json(
+                {
+                    error: error.message,
+                    code: error.code,
+                    workspaceId: error.workspaceId,
+                    date: error.date,
+                },
+                { status: 409 }
+            );
+        }
+        throw error;
     }
 
     return NextResponse.json({

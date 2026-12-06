@@ -81,6 +81,23 @@ type PeriodComparison = {
     uniqueClicksChangePercent: number | "new" | null;
 } | null;
 
+type AnalyticsRetention = {
+    policyEnabled: boolean;
+    rawRetentionDays: number | null;
+    lateEventWindowHours: number;
+    retainedRawFrom: string | null;
+    purgedDaysCount: number;
+    purgedDateRange: {
+        earliest: string | null;
+        latest: string | null;
+    };
+    aggregateOnlyClicks: number;
+    rawBackedClicks: number;
+    detailedDimensionsComplete: boolean;
+    detailedDimensionsExpired: boolean;
+    allDetailedDimensionsExpired: boolean;
+};
+
 type AnalyticsSummary = {
     rangeDays: number | null;
     totals: {
@@ -96,6 +113,7 @@ type AnalyticsSummary = {
     topReferrers: BreakdownEntry[];
     topDevices: BreakdownEntry[];
     topCountries: BreakdownEntry[];
+    retention?: AnalyticsRetention;
 };
 
 const PIE_COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ec4899", "#06b6d4", "#a855f7", "#ef4444"];
@@ -111,8 +129,21 @@ function formatTrend(change: number | "new" | null | undefined) {
     return { text: "0%", className: "text-muted-foreground" };
 }
 
-function BreakdownList({ entries }: { entries: BreakdownEntry[] }) {
+function BreakdownList({
+    entries,
+    expiredOnly = false,
+}: {
+    entries: BreakdownEntry[];
+    expiredOnly?: boolean;
+}) {
     if (entries.length === 0) {
+        if (expiredOnly) {
+            return (
+                <p className="text-sm text-muted-foreground">
+                    Detailed breakdown expired; aggregate totals remain intact above.
+                </p>
+            );
+        }
         return <p className="text-sm text-muted-foreground">No data yet.</p>;
     }
 
@@ -545,6 +576,37 @@ export function AnalyticsOverview() {
                 </CardContent>
             </Card>
 
+            {!loading && summary?.retention?.detailedDimensionsExpired && (
+                <div
+                    role="status"
+                    className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-foreground"
+                >
+                    {summary.retention.allDetailedDimensionsExpired ? (
+                        <p>
+                            Detailed dimensions (referrers, devices, countries) have expired after
+                            raw-click retention
+                            {summary.retention.purgedDateRange.earliest &&
+                            summary.retention.purgedDateRange.latest
+                                ? ` (${summary.retention.purgedDateRange.earliest} to ${summary.retention.purgedDateRange.latest})`
+                                : ""}
+                            . Daily aggregate totals (
+                            {summary.totals.totalClicks.toLocaleString()} clicks) remain intact.
+                        </p>
+                    ) : (
+                        <p>
+                            Detailed breakdowns cover unpurged raw clicks
+                            {summary.retention.retainedRawFrom
+                                ? ` from ${summary.retention.retainedRawFrom} onward`
+                                : ""}
+                            . {summary.retention.purgedDaysCount} older{" "}
+                            {summary.retention.purgedDaysCount === 1 ? "day" : "days"} (
+                            {summary.retention.aggregateOnlyClicks.toLocaleString()} clicks) are
+                            retained in daily aggregate totals only.
+                        </p>
+                    )}
+                </div>
+            )}
+
             <div className="grid gap-4 lg:grid-cols-3">
                 <Card>
                     <CardHeader>
@@ -556,7 +618,10 @@ export function AnalyticsOverview() {
                         {loading ? (
                             <p className="text-sm text-muted-foreground">Loading…</p>
                         ) : (
-                            <BreakdownList entries={summary?.topReferrers ?? []} />
+                            <BreakdownList
+                                entries={summary?.topReferrers ?? []}
+                                expiredOnly={summary?.retention?.allDetailedDimensionsExpired}
+                            />
                         )}
                     </CardContent>
                 </Card>
@@ -571,7 +636,10 @@ export function AnalyticsOverview() {
                         {loading ? (
                             <p className="text-sm text-muted-foreground">Loading…</p>
                         ) : (
-                            <BreakdownList entries={summary?.topDevices ?? []} />
+                            <BreakdownList
+                                entries={summary?.topDevices ?? []}
+                                expiredOnly={summary?.retention?.allDetailedDimensionsExpired}
+                            />
                         )}
                     </CardContent>
                 </Card>
@@ -586,7 +654,10 @@ export function AnalyticsOverview() {
                         {loading ? (
                             <p className="text-sm text-muted-foreground">Loading…</p>
                         ) : (
-                            <BreakdownList entries={summary?.topCountries ?? []} />
+                            <BreakdownList
+                                entries={summary?.topCountries ?? []}
+                                expiredOnly={summary?.retention?.allDetailedDimensionsExpired}
+                            />
                         )}
                     </CardContent>
                 </Card>
@@ -602,7 +673,11 @@ export function AnalyticsOverview() {
                     {loading ? (
                         <p className="text-sm text-muted-foreground">Loading…</p>
                     ) : !summary?.recentActivity ? (
-                        <p className="text-sm text-muted-foreground">No recent activity.</p>
+                        <p className="text-sm text-muted-foreground">
+                            {summary?.retention?.allDetailedDimensionsExpired
+                                ? "Raw click events for this range have expired; daily aggregates remain intact."
+                                : "No recent activity."}
+                        </p>
                     ) : (
                         <div className="flex items-center justify-between text-sm">
                             <div>

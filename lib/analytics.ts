@@ -1,14 +1,29 @@
 import {
     detectDeviceType,
+    formatUtcDate,
     getForwardedIp,
     getVisitorKey,
     isLikelyBot,
     utcDayEndExclusive,
+    utcDayShift,
     utcDayStart,
 } from "@/lib/analyticsUtils";
 import { enqueueJob } from "@/lib/jobs";
 import prisma from "@/lib/prisma";
 import { computePercentChange, buildTopBreakdown } from "@/lib/analyticsMath";
+import {
+    FinalizedAnalyticsDayError,
+    LateEventWindowExpiredError,
+    PurgedAnalyticsDataError,
+    aggregateRawEventsForWorkspaceDay,
+    getCorrectionDeadline,
+    lockAnalyticsDay,
+    readDailyAnalyticsTotals,
+    resolveWorkspaceRetentionPolicy,
+    writeRebuiltDailyAnalyticsForWorkspaceDay,
+    type EffectiveRetentionPolicy,
+} from "@/lib/analyticsRetention";
+import type { AnalyticsDayStatus } from "@prisma/client";
 
 
 const UNIQUE_VISITOR_WINDOW_HOURS = 24;
@@ -40,6 +55,13 @@ export type AnalyticsJobPayload = {
     country: string | null;
     acceptLanguage: string | null;
     ip: string | null;
+    occurredAt?: string | null;
+};
+
+export type ProcessAnalyticsJobOptions = {
+    now?: Date;
+    allowCorrection?: boolean;
+    lateEventWindowHours?: number;
 };
 
 export async function trackLinkClick(input: TrackClickInput): Promise<void> {
@@ -59,13 +81,20 @@ export async function trackLinkClick(input: TrackClickInput): Promise<void> {
         country,
         acceptLanguage,
         ip,
+        occurredAt: new Date().toISOString(),
     };
 
     await enqueueJob("analytics-click", jobPayload);
 }
 
-export async function processAnalyticsJob(payload: AnalyticsJobPayload): Promise<void> {
+export async function processAnalyticsJob(
+    payload: AnalyticsJobPayload,
+    options?: ProcessAnalyticsJobOptions,
+): Promise<void> {
     const { linkId, userAgent, referrer, country, acceptLanguage, ip } = payload;
+    const now = options?.now ?? new Date();
+    const parsedOccurredAt = payload.occurredAt ? new Date(payload.occurredAt) : now;
+    const eventTime = Number.isNaN(parsedOccurredAt.getTime()) ? now : parsedOccurredAt;
 
     let effectiveWorkspaceId = payload.workspaceId;
     if (!effectiveWorkspaceId) {
@@ -93,25 +122,69 @@ export async function processAnalyticsJob(payload: AnalyticsJobPayload): Promise
               acceptLanguage,
           });
 
-    const uniqueWindowStart = new Date(Date.now() - UNIQUE_VISITOR_WINDOW_HOURS * 60 * 60 * 1000);
+    const uniqueWindowStart = new Date(
+        eventTime.getTime() - UNIQUE_VISITOR_WINDOW_HOURS * 60 * 60 * 1000,
+    );
+    const eventDay = utcDayStart(eventTime);
+    const eventDayStr = formatUtcDate(eventDay);
+    const policy = await resolveWorkspaceRetentionPolicy(prisma, workspaceId);
+    const lateEventWindowHours =
+        options?.lateEventWindowHours ?? policy.lateEventWindowHours;
 
-    const existingRecentClick = !isBot && visitorKey
-        ? await prisma.clickEvent.findFirst({
-              where: {
-                  linkId,
-                  visitorKey,
-                  isBot: false,
-                  createdAt: { gte: uniqueWindowStart },
-              },
-              select: { id: true },
-          })
-        : null;
+    await prisma.$transaction(async (tx) => {
+        await lockAnalyticsDay(tx, workspaceId, eventDay);
 
-    const isUniqueVisitor = Boolean(!isBot && visitorKey && !existingRecentClick);
-    const today = utcDayStart(new Date());
+        const dayState = await tx.analyticsDayState.findUnique({
+            where: {
+                workspaceId_date: {
+                    workspaceId,
+                    date: eventDay,
+                },
+            },
+        });
 
-    await prisma.$transaction([
-        prisma.clickEvent.create({
+        if (dayState?.status === "PURGED" || (dayState && dayState.deletedRawCount > 0)) {
+            throw new PurgedAnalyticsDataError(
+                workspaceId,
+                eventDayStr,
+                dayState.deletedRawCount,
+                `Cannot admit late click for ${eventDayStr} (workspace ${workspaceId}): raw events for that day have already been purged.`,
+            );
+        }
+
+        if (dayState?.status === "FINALIZED" && !options?.allowCorrection) {
+            throw new FinalizedAnalyticsDayError(
+                workspaceId,
+                eventDayStr,
+                dayState.status,
+                `Cannot admit late click for ${eventDayStr} (workspace ${workspaceId}): day is already finalized.`,
+            );
+        }
+
+        const correctionDeadline = getCorrectionDeadline(eventDay, lateEventWindowHours);
+        if (now.getTime() > correctionDeadline.getTime() && !options?.allowCorrection) {
+            throw new LateEventWindowExpiredError(workspaceId, eventDayStr, correctionDeadline);
+        }
+
+        const existingRecentClick =
+            !isBot && visitorKey
+                ? await tx.clickEvent.findFirst({
+                      where: {
+                          linkId,
+                          visitorKey,
+                          isBot: false,
+                          createdAt: {
+                              gte: uniqueWindowStart,
+                              lte: eventTime,
+                          },
+                      },
+                      select: { id: true },
+                  })
+                : null;
+
+        const isUniqueVisitor = Boolean(!isBot && visitorKey && !existingRecentClick);
+
+        await tx.clickEvent.create({
             data: {
                 linkId,
                 workspaceId,
@@ -122,13 +195,15 @@ export async function processAnalyticsJob(payload: AnalyticsJobPayload): Promise
                 deviceType,
                 isBot,
                 isUniqueVisitor,
+                createdAt: eventTime,
             },
-        }),
-        prisma.dailyLinkAnalytics.upsert({
+        });
+
+        await tx.dailyLinkAnalytics.upsert({
             where: {
                 linkId_date: {
                     linkId,
-                    date: today,
+                    date: eventDay,
                 },
             },
             update: {
@@ -139,104 +214,240 @@ export async function processAnalyticsJob(payload: AnalyticsJobPayload): Promise
             create: {
                 linkId,
                 workspaceId,
-                date: today,
+                date: eventDay,
                 totalClicks: isBot ? 0 : 1,
                 uniqueClicks: isUniqueVisitor ? 1 : 0,
                 botClicks: isBot ? 1 : 0,
             },
-        }),
-        prisma.link.update({
+        });
+
+        await tx.link.update({
             where: { id: linkId },
             data: { clicks: { increment: isBot ? 0 : 1 } },
-        }),
-    ]);
+        });
+
+        if (dayState?.status === "FINALIZED" && options?.allowCorrection) {
+            await tx.analyticsDayState.update({
+                where: { id: dayState.id },
+                data: {
+                    expectedTotalClicks: { increment: isBot ? 0 : 1 },
+                    expectedUniqueClicks: { increment: isUniqueVisitor ? 1 : 0 },
+                    expectedBotClicks: { increment: isBot ? 1 : 0 },
+                    rawEventCount: { increment: 1 },
+                    lastVerifiedAt: now,
+                },
+            });
+        }
+    });
 }
 
-export async function recomputeDailyAnalyticsForDate(date: Date): Promise<{ rows: number }> {
+export type RecomputeDailyAnalyticsOptions = {
+    workspaceId?: string;
+    mode?: "safe" | "repair";
+    skipFinalized?: boolean;
+};
+
+export type RecomputeDailyAnalyticsResult = {
+    rows: number;
+    workspacesRecomputed: number;
+    skippedFinalized: Array<{
+        workspaceId: string;
+        date: string;
+        status: AnalyticsDayStatus;
+    }>;
+};
+
+export async function recomputeDailyAnalyticsForDate(
+    date: Date,
+    options: RecomputeDailyAnalyticsOptions = {},
+): Promise<RecomputeDailyAnalyticsResult> {
     const start = utcDayStart(date);
-    const endExclusive = utcDayEndExclusive(date);
+    const endExclusive = utcDayEndExclusive(start);
+    const dateStr = formatUtcDate(start);
+    const mode = options.mode ?? "safe";
+    const skipFinalized = Boolean(options.skipFinalized);
 
-    const events = await prisma.clickEvent.findMany({
-        where: {
-            createdAt: {
-                gte: start,
-                lt: endExclusive,
-            },
-        },
-        select: {
-            linkId: true,
-            isBot: true,
-            isUniqueVisitor: true,
-            link: {
+    let targetWorkspaceIds: string[];
+    if (options.workspaceId) {
+        targetWorkspaceIds = [options.workspaceId];
+    } else {
+        const [eventWorkspaces, dailyWorkspaces, stateWorkspaces] = await Promise.all([
+            prisma.clickEvent.findMany({
+                where: { createdAt: { gte: start, lt: endExclusive } },
+                distinct: ["workspaceId"],
                 select: { workspaceId: true },
-            },
-        },
-    });
+            }),
+            prisma.dailyLinkAnalytics.findMany({
+                where: { date: start },
+                distinct: ["workspaceId"],
+                select: { workspaceId: true },
+            }),
+            prisma.analyticsDayState.findMany({
+                where: { date: start },
+                distinct: ["workspaceId"],
+                select: { workspaceId: true },
+            }),
+        ]);
 
-    const counters = new Map<
-    string,
-        {
-            linkId: string;
-            workspaceId: string;
-            totalClicks: number;
-            uniqueClicks: number;
-            botClicks: number;
-        }
-    >();
-
-    for (const event of events) {
-        const key = event.linkId;
-        const current = counters.get(key) ?? {
-            linkId: event.linkId,
-            workspaceId: event.link.workspaceId,
-            totalClicks: 0,
-            uniqueClicks: 0,
-            botClicks: 0,
-        };
-
-        if (event.isBot) {
-            current.botClicks += 1;
-        } else {
-            current.totalClicks += 1;
-        }
-
-        if (event.isUniqueVisitor) {
-            current.uniqueClicks += 1;
-        }
-
-        counters.set(key, current);
+        const set = new Set<string>();
+        for (const row of eventWorkspaces) set.add(row.workspaceId);
+        for (const row of dailyWorkspaces) set.add(row.workspaceId);
+        for (const row of stateWorkspaces) set.add(row.workspaceId);
+        targetWorkspaceIds = Array.from(set).sort();
     }
 
-    const upserts = Array.from(counters.values()).map((entry) =>
-        prisma.dailyLinkAnalytics.upsert({
+    // Fail fast before mutating any workspace if safe mode forbids finalized/purged ranges.
+    if (!skipFinalized && targetWorkspaceIds.length > 0) {
+        const states = await prisma.analyticsDayState.findMany({
             where: {
-                linkId_date: {
-                    linkId: entry.linkId,
-                    date: start,
-                },
-            },
-            update: {
-                workspaceId: entry.workspaceId,
-                totalClicks: entry.totalClicks,
-                uniqueClicks: entry.uniqueClicks,
-                botClicks: entry.botClicks,
-            },
-            create: {
-                linkId: entry.linkId,
-                workspaceId: entry.workspaceId,
+                workspaceId: { in: targetWorkspaceIds },
                 date: start,
-                totalClicks: entry.totalClicks,
-                uniqueClicks: entry.uniqueClicks,
-                botClicks: entry.botClicks,
             },
-        })
-    );
+        });
 
-    if (upserts.length > 0) {
-        await prisma.$transaction(upserts);
+        for (const state of states) {
+            if (state.status === "PURGED" || state.deletedRawCount > 0) {
+                throw new PurgedAnalyticsDataError(state.workspaceId, dateStr, state.deletedRawCount);
+            }
+            if (state.status === "FINALIZED" && mode !== "repair") {
+                throw new FinalizedAnalyticsDayError(state.workspaceId, dateStr, state.status);
+            }
+        }
     }
 
-    return { rows: upserts.length };
+    let rows = 0;
+    let workspacesRecomputed = 0;
+    const skippedFinalized: RecomputeDailyAnalyticsResult["skippedFinalized"] = [];
+
+    for (const workspaceId of targetWorkspaceIds) {
+        const outcome = await prisma.$transaction(async (tx) => {
+            await lockAnalyticsDay(tx, workspaceId, start);
+
+            const dayState = await tx.analyticsDayState.findUnique({
+                where: {
+                    workspaceId_date: {
+                        workspaceId,
+                        date: start,
+                    },
+                },
+            });
+
+            if (dayState?.status === "PURGED" || (dayState && dayState.deletedRawCount > 0)) {
+                if (skipFinalized && mode !== "repair") {
+                    return { skipped: dayState.status, updatedRows: 0 };
+                }
+                throw new PurgedAnalyticsDataError(workspaceId, dateStr, dayState.deletedRawCount);
+            }
+
+            if (dayState?.status === "FINALIZED" && mode !== "repair") {
+                if (skipFinalized) {
+                    return { skipped: dayState.status, updatedRows: 0 };
+                }
+                throw new FinalizedAnalyticsDayError(workspaceId, dateStr, dayState.status);
+            }
+
+            const { counters, totals } = await aggregateRawEventsForWorkspaceDay(
+                tx,
+                workspaceId,
+                start,
+            );
+            const updatedRows = await writeRebuiltDailyAnalyticsForWorkspaceDay(
+                tx,
+                workspaceId,
+                start,
+                counters,
+            );
+
+            if (dayState?.status === "FINALIZED" && mode === "repair") {
+                const verifiedTotals = await readDailyAnalyticsTotals(tx, workspaceId, start);
+                await tx.analyticsDayState.update({
+                    where: { id: dayState.id },
+                    data: {
+                        expectedTotalClicks: verifiedTotals.totalClicks,
+                        expectedUniqueClicks: verifiedTotals.uniqueClicks,
+                        expectedBotClicks: verifiedTotals.botClicks,
+                        rawEventCount: totals.rawEventCount,
+                        lastVerifiedAt: new Date(),
+                        lastError: null,
+                    },
+                });
+            }
+
+            return { skipped: null, updatedRows };
+        });
+
+        if (outcome.skipped) {
+            skippedFinalized.push({
+                workspaceId,
+                date: dateStr,
+                status: outcome.skipped,
+            });
+        } else {
+            rows += outcome.updatedRows;
+            workspacesRecomputed += 1;
+        }
+    }
+
+    return { rows, workspacesRecomputed, skippedFinalized };
+}
+
+export type AnalyticsRetentionMetadata = {
+    policyEnabled: boolean;
+    rawRetentionDays: number | null;
+    lateEventWindowHours: number;
+    retainedRawFrom: string | null;
+    purgedDaysCount: number;
+    purgedDateRange: {
+        earliest: string | null;
+        latest: string | null;
+    };
+    aggregateOnlyClicks: number;
+    rawBackedClicks: number;
+    detailedDimensionsComplete: boolean;
+    detailedDimensionsExpired: boolean;
+    allDetailedDimensionsExpired: boolean;
+};
+
+export function buildAnalyticsRetentionMetadata(params: {
+    policy: EffectiveRetentionPolicy;
+    purgedDays: Array<{ date: Date; expectedTotalClicks: number }>;
+    totalClicks: number;
+    rawNonBotClicks: number;
+    now?: Date;
+}): AnalyticsRetentionMetadata {
+    const now = params.now ?? new Date();
+    const purgedDaysCount = params.purgedDays.length;
+    const earliest = purgedDaysCount > 0 ? formatUtcDate(params.purgedDays[0].date) : null;
+    const latest =
+        purgedDaysCount > 0
+            ? formatUtcDate(params.purgedDays[purgedDaysCount - 1].date)
+            : null;
+    const aggregateOnlyClicks = params.purgedDays.reduce(
+        (sum, day) => sum + day.expectedTotalClicks,
+        0,
+    );
+    const retainedRawFrom =
+        params.policy.enabled && params.policy.rawRetentionDays !== null
+            ? formatUtcDate(utcDayShift(utcDayStart(now), -params.policy.rawRetentionDays))
+            : null;
+
+    return {
+        policyEnabled: params.policy.enabled,
+        rawRetentionDays: params.policy.rawRetentionDays,
+        lateEventWindowHours: params.policy.lateEventWindowHours,
+        retainedRawFrom,
+        purgedDaysCount,
+        purgedDateRange: {
+            earliest,
+            latest,
+        },
+        aggregateOnlyClicks,
+        rawBackedClicks: params.rawNonBotClicks,
+        detailedDimensionsComplete: purgedDaysCount === 0,
+        detailedDimensionsExpired: purgedDaysCount > 0,
+        allDetailedDimensionsExpired:
+            purgedDaysCount > 0 && params.rawNonBotClicks === 0 && params.totalClicks > 0,
+    };
 }
 
 export type WorkspaceAnalyticsSummary = Awaited<ReturnType<typeof getWorkspaceAnalyticsSummary>>;
@@ -269,6 +480,8 @@ export async function getWorkspaceAnalyticsSummary(input: {
         referrerGroups,
         deviceGroups,
         countryGroups,
+        retentionPolicy,
+        purgedDays,
     ] = await Promise.all([
         prisma.dailyLinkAnalytics.aggregate({
             where: {
@@ -360,6 +573,19 @@ export async function getWorkspaceAnalyticsSummary(input: {
             },
             _count: { _all: true },
         }),
+        resolveWorkspaceRetentionPolicy(prisma, input.workspaceId),
+        prisma.analyticsDayState.findMany({
+            where: {
+                workspaceId: input.workspaceId,
+                status: "PURGED",
+                ...(start !== null && { date: { gte: start } }),
+            },
+            orderBy: { date: "asc" },
+            select: {
+                date: true,
+                expectedTotalClicks: true,
+            },
+        }),
     ]);
 
     const clicksOverTime = clicksOverTimeRaw.map((entry) => ({
@@ -414,6 +640,15 @@ export async function getWorkspaceAnalyticsSummary(input: {
         "Unknown"
     );
 
+    const rawNonBotClicks = referrerGroups.reduce((sum, g) => sum + g._count._all, 0);
+    const totalClicks = totals._sum.totalClicks ?? 0;
+    const retention = buildAnalyticsRetentionMetadata({
+        policy: retentionPolicy,
+        purgedDays,
+        totalClicks,
+        rawNonBotClicks,
+    });
+
     if (perLink.length === 0) {
         return {
             rangeDays,
@@ -430,6 +665,7 @@ export async function getWorkspaceAnalyticsSummary(input: {
             topReferrers,
             topDevices,
             topCountries,
+            retention,
         };
     }
 
@@ -508,9 +744,18 @@ export async function getWorkspaceAnalyticsSummary(input: {
         topReferrers,
         topDevices,
         topCountries,
+        retention,
     };
 }
 
 export const getUserAnalyticsSummary = getWorkspaceAnalyticsSummary;
 
 export { parseRangeDays, type ParsedRangeDays } from "@/lib/analyticsUtils";
+export {
+    FinalizedAnalyticsDayError,
+    PurgedAnalyticsDataError,
+    LateEventWindowExpiredError,
+    AnalyticsIntegrityError,
+    type RetentionMaintenanceOptions,
+    type RetentionMaintenanceReport,
+} from "@/lib/analyticsRetention";

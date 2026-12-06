@@ -162,6 +162,11 @@ export function generateAnalyticsPDF({
               <Text style={styles.totalValue}>{summary.totals.botClicks}</Text>
             </View>
           </View>
+          {summary.retention?.detailedDimensionsExpired ? (
+            <Text style={[styles.emptyText, { marginTop: 8 }]}>
+              Note: {summary.retention.purgedDaysCount} older day(s) ({summary.retention.aggregateOnlyClicks} clicks) have expired raw-click dimensions; daily aggregate totals above remain intact.
+            </Text>
+          ) : null}
         </View>
 
         <View style={styles.section}>
