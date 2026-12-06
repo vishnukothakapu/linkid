@@ -20,7 +20,7 @@ export default async function DashboardPage() {
     const activeWorkspace = await resolveActiveWorkspace(session.user.id, preferredWorkspaceId);
     if (!activeWorkspace) redirect("/login");
 
-    const workspace = await prisma.workspace.findUnique({
+    const workspace = await prisma.$transaction(tx => tx.workspace.findUnique({
         where: { id: activeWorkspace.id },
         include: {
             links: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] },
@@ -36,7 +36,7 @@ export default async function DashboardPage() {
                 take: 1,
             },
         },
-    });
+    }), { isolationLevel: "RepeatableRead" });
 
     if (!workspace) redirect("/login");
 
@@ -51,6 +51,7 @@ export default async function DashboardPage() {
             workspaceId={workspace.id}
             username={workspace.username}
             initialLinks={nestedLinks}
+            initialLinkRevision={workspace.linkRevision}
             initialTheme={workspace.theme}
             initialLayout={workspace.layoutStyle}
             initialBackgroundImage={workspace.backgroundImage}

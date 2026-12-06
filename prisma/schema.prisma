@@ -46,6 +46,7 @@ model User {
 
 
 model Workspace {
+  linkRevision Int @default(0)
   id          String   @id @default(uuid())
   name        String?  @default("My Workspace")
   username    String?  @unique

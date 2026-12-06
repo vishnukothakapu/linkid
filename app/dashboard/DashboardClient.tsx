@@ -21,6 +21,7 @@ export default function DashboardClient({
     workspaceId,
     username,
     initialLinks,
+    initialLinkRevision = 0,
     initialTheme,
     initialSeoTitle,
     initialSeoDescription,
@@ -43,6 +44,7 @@ export default function DashboardClient({
     workspaceId: string;
     username: string;
     initialLinks: ProfileLink[];
+    initialLinkRevision?: number;
     initialTheme?: string;
     initialSeoTitle?: string;
     initialSeoDescription?: string;
@@ -603,6 +605,9 @@ async function deleteLink(id: string) {
                         </section>
 
                         <LinksSection
+                            key={workspaceId}
+                            workspaceId={workspaceId}
+                            revision={initialLinkRevision}
                             username={username}
                             links={links}
                             showAdd={showAdd}
