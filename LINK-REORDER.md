@@ -28,3 +28,9 @@ The existing migration chain fails on an empty database before this migration be
 LayoutStyle is absent. For the local test, the current schema was bootstrapped into a
 new isolated database, the revision column removed, and this entire migration applied.
 This validates the additive migration and trigger, not upstream fresh-install history.
+
+Application create/update/delete/group paths take the workspace lock before any link
+row lock. Account merge locks its two workspaces in sorted order first. The trigger
+remains the revision boundary for administrative writes; direct identity changes also
+advance it. Dashboard parent state keeps links and revision together, so a links-only
+feedback render cannot restore an old initial revision after conflict recovery.

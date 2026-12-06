@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { lockWorkspaceTopology } from "@/lib/linkReorder";
 import { Prisma } from "@prisma/client";
 import { triggerPusherEvent } from "@/lib/pusher";
 import { resolveActiveWorkspace } from "@/lib/workspace";
@@ -54,6 +55,7 @@ export async function POST(req: NextRequest) {
 
         try {
             const link = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+            await lockWorkspaceTopology(tx, workspace.id);
                 const maxOrder = await tx.link.aggregate({
                     where: { workspaceId: workspace.id, parentId: null },
                     _max: { position: true },
@@ -187,6 +189,7 @@ export async function POST(req: NextRequest) {
 
     try {
         const link = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+            await lockWorkspaceTopology(tx, workspace.id);
             const existingLink = await tx.link.findFirst({
                 where: {
                     workspaceId: workspace.id,

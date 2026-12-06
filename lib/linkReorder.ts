@@ -52,6 +52,18 @@ export function parseReorderInput(body: unknown): ReorderInput {
   };
 }
 
+/** Take the shared topology lock before locking any individual Link row. */
+export async function lockWorkspaceTopology(
+  tx: Prisma.TransactionClient,
+  workspaceId: string,
+) {
+  await tx.workspace.update({
+    where: { id: workspaceId },
+    data: { linkRevision: { increment: 0 } },
+    select: { id: true },
+  });
+}
+
 export async function reorderWorkspaceLinks(
   client: PrismaClient,
   workspaceId: string,

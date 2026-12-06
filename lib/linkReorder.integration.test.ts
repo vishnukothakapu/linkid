@@ -7,6 +7,7 @@ import {
   LinkReorderError,
   parseReorderInput,
   reorderWorkspaceLinks,
+  lockWorkspaceTopology,
 } from "./linkReorder";
 
 test("reorder payload validation rejects missing revisions, duplicate and malformed ids", () => {
@@ -101,7 +102,7 @@ test(
           );
         },
       );
-      for (const mutation of ["create", "delete", "group", "move"])
+      for (const mutation of ["create", "delete", "group", "move", "identity"])
         await t.test(
           `${mutation} invalidates a prior snapshot atomically`,
           async () => {
@@ -126,6 +127,11 @@ test(
               await client.link.update({
                 where: { id: links[0].id },
                 data: { position: 99 },
+              });
+            if (mutation === "identity")
+              await client.link.update({
+                where: { id: links[0].id },
+                data: { id: `changed-${links[0].id}` },
               });
             await assert.rejects(
               reorderWorkspaceLinks(
@@ -195,6 +201,34 @@ test(
               })
             ).linkRevision,
             a.revision,
+          );
+        },
+      );
+      await t.test(
+        "deletion locks the workspace before link rows during a reorder",
+        async () => {
+          const { workspace, links, revision } = await seed();
+          const results = await Promise.allSettled([
+            reorderWorkspaceLinks(
+              client,
+              workspace.id,
+              parseReorderInput({
+                baseRevision: revision,
+                orderedIds: links.map((link) => link.id).reverse(),
+              }),
+            ),
+            client.$transaction(async (tx) => {
+              await lockWorkspaceTopology(tx, workspace.id);
+              await tx.link.delete({ where: { id: links[0].id } });
+            }),
+          ]);
+          assert.equal(results[1].status, "fulfilled");
+          assert.ok(
+            results[0].status === "fulfilled" || conflict(results[0].reason),
+          );
+          assert.equal(
+            await client.link.count({ where: { workspaceId: workspace.id } }),
+            2,
           );
         },
       );

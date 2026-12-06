@@ -180,6 +180,10 @@ export async function completeAccountMerge(input: {
     if (!targetWorkspace.username && sourceWorkspace.username) workspaceUpdateData.username = sourceWorkspace.username;
 
     const transactionOperations: Prisma.PrismaPromise<unknown>[] = [];
+    // Use the same workspace-before-link lock order as dashboard topology writes.
+    for (const id of [sourceWorkspace.id, targetWorkspace.id].sort()) {
+        transactionOperations.push(prisma.workspace.update({ where: { id }, data: { linkRevision: { increment: 0 } }, select: { id: true } }));
+    }
 
     // Merge user-level fields (image, emailVerified) that still live on User.
     const userUpdateData: Prisma.UserUpdateInput = {};

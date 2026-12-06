@@ -81,27 +81,36 @@ test("conflicts discard queued drags and require a new intent against the refres
   const onReorder = jest.fn();
   const noop = jest.fn();
   try {
-    render(
-      <LinksSection
-        username="owner"
-        workspaceId="workspace"
-        revision={7}
-        links={links}
-        showAdd={false}
-        setShowAdd={noop}
-        showGroupAdd={false}
-        setShowGroupAdd={noop}
-        onExport={noop}
-        onAdd={noop}
-        onAddGroup={noop}
-        onUpdate={noop}
-        onToggleVisibility={noop}
-        onDelete={noop}
-        onDeleteGroup={noop}
-        onRenameGroup={noop}
-        onReorder={onReorder}
-      />,
-    );
+    function Parent() {
+      const [parentLinks, setParentLinks] = React.useState(links);
+      const [parentRevision, setParentRevision] = React.useState(7);
+      return (
+        <LinksSection
+          username="owner"
+          workspaceId="workspace"
+          revision={parentRevision}
+          links={parentLinks}
+          showAdd={false}
+          setShowAdd={noop}
+          showGroupAdd={false}
+          setShowGroupAdd={noop}
+          onExport={noop}
+          onAdd={noop}
+          onAddGroup={noop}
+          onUpdate={noop}
+          onToggleVisibility={noop}
+          onDelete={noop}
+          onDeleteGroup={noop}
+          onRenameGroup={noop}
+          onReorder={(updated, revision) => {
+            onReorder(updated, revision);
+            setParentLinks(updated);
+            if (revision !== undefined) setParentRevision(revision);
+          }}
+        />
+      );
+    }
+    render(<Parent />);
     await act(async () => {
       handlers().onDragEnd({ active: { id: "a" }, over: { id: "b" } });
     });
@@ -122,7 +131,7 @@ test("conflicts discard queued drags and require a new intent against the refres
     expect(
       request.mock.calls.filter((call) => call[1]?.method === "POST"),
     ).toHaveLength(1);
-    expect(onReorder).toHaveBeenLastCalledWith(refreshLinks);
+    expect(onReorder).toHaveBeenLastCalledWith(refreshLinks, 12);
     expect(toast.error).toHaveBeenCalledWith(
       expect.stringContaining("another tab"),
     );

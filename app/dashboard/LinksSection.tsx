@@ -44,7 +44,7 @@ type LinksSectionProps = {
     onDelete: (id: string) => Promise<void>;
     onDeleteGroup: (groupId: string, deleteChildren: boolean) => Promise<void>;
     onRenameGroup: (groupId: string, newName: string) => Promise<void>;
-    onReorder: (links: ProfileLink[]) => void;
+    onReorder: (links: ProfileLink[], revision?: number) => void;
 };
 
 function SortableLinkWrapper({
@@ -221,6 +221,7 @@ export function LinksSection({
                 const accepted = await res.json();
                 if (!Number.isSafeInteger(accepted.revision)) throw new Error("The server returned an invalid order revision. Reload before trying again.");
                 revisionRef.current = accepted.revision;
+                onReorder(localLinksRef.current, accepted.revision);
                 // A later drag includes our accepted changes; it may follow this known
                 // commit, but must still conflict with any intervening remote writer.
                 const queued = pendingPayloadRef.current as (ReturnType<typeof buildReorderPayload> & { baseRevision: number }) | null;
@@ -239,7 +240,7 @@ export function LinksSection({
                 if (!mountedRef.current) return;
                 revisionRef.current = data.revision;
                 updateLocalLinks(data.links || []);
-                onReorder(data.links || []);
+                onReorder(data.links || [], data.revision);
             } catch {
                 toast.error("Could not refresh the link order. Reload this page before dragging again.");
                 revisionRef.current = -1;
