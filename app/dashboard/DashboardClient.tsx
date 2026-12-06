@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { getPusherClient } from "@/lib/pusher";
 import { DashboardNavbar } from "@/app/components/DashboardNavbar";
@@ -21,6 +21,7 @@ export default function DashboardClient({
     workspaceId,
     username,
     initialLinks,
+    initialLinkRevision = 0,
     initialTheme,
     initialSeoTitle,
     initialSeoDescription,
@@ -43,6 +44,7 @@ export default function DashboardClient({
     workspaceId: string;
     username: string;
     initialLinks: ProfileLink[];
+    initialLinkRevision?: number;
     initialTheme?: string;
     initialSeoTitle?: string;
     initialSeoDescription?: string;
@@ -64,11 +66,18 @@ export default function DashboardClient({
     const [webhookUrl, setWebhookUrl] = useState(initialWebhookUrl ?? null);
     const [webhookSecret, setWebhookSecret] = useState(initialWebhookSecret ?? null);
     const router = useRouter();
-    const [links, setLinks] = useState(initialLinks);
-
+    const [linkSnapshot, setLinkSnapshot] = useState({ links: initialLinks, revision: initialLinkRevision, workspaceId });
+    const links = linkSnapshot.links;
+    const setLinks = useCallback((update: React.SetStateAction<ProfileLink[]>) => {
+        setLinkSnapshot(previous => ({ ...previous, links: typeof update === "function" ? update(previous.links) : update }));
+    }, []);
+    const handleReorder = useCallback((updated: ProfileLink[], revision?: number) => {
+        setLinkSnapshot(previous => revision !== undefined && revision < previous.revision ? previous : ({ ...previous, links: updated, revision: revision ?? previous.revision }));
+    }, []);
     useEffect(() => {
-        setLinks(initialLinks);
-    }, [initialLinks]);
+        setLinkSnapshot(previous => previous.workspaceId !== workspaceId || initialLinkRevision >= previous.revision
+            ? { links: initialLinks, revision: initialLinkRevision, workspaceId } : previous);
+    }, [initialLinks, initialLinkRevision, workspaceId]);
 
     useEffect(() => {
         if (!userId) return;
@@ -366,7 +375,6 @@ async function deleteLink(id: string) {
             })
     );
 
-    let deleteTimer: ReturnType<typeof setTimeout>;
 
     // ---------------------------------------------------------
     // PERFORM SERVER DELETE
@@ -436,7 +444,7 @@ async function deleteLink(id: string) {
     // ---------------------------------------------------------
     // PERMANENT DELETE AFTER 5 SECONDS
     // ---------------------------------------------------------
-    deleteTimer = setTimeout(() => {
+    const deleteTimer = setTimeout(() => {
         toast.dismiss(toastId);
         performDelete();
     }, 5000);
@@ -603,6 +611,9 @@ async function deleteLink(id: string) {
                         </section>
 
                         <LinksSection
+                            key={workspaceId}
+                            workspaceId={workspaceId}
+                            revision={linkSnapshot.revision}
                             username={username}
                             links={links}
                             showAdd={showAdd}
@@ -617,7 +628,7 @@ async function deleteLink(id: string) {
                             onDelete={deleteLink}
                             onDeleteGroup={deleteGroup}
                             onRenameGroup={renameGroup}
-                            onReorder={setLinks}
+                            onReorder={handleReorder}
                         />
                     </div>
                 ) : activeTab === 'appearance' ? (

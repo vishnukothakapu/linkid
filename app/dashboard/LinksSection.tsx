@@ -23,10 +23,14 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import useDebounce from "@/hooks/useDebounce";
+import toast from "react-hot-toast";
+import { getCsrfToken } from "@/lib/csrfClient";
 import { filterLinksBySearch } from "./linkSearch";
 
 type LinksSectionProps = {
     username: string;
+    workspaceId?: string;
+    revision?: number;
     links: ProfileLink[];
     showAdd: boolean;
     setShowAdd: React.Dispatch<React.SetStateAction<boolean>>;
@@ -40,7 +44,7 @@ type LinksSectionProps = {
     onDelete: (id: string) => Promise<void>;
     onDeleteGroup: (groupId: string, deleteChildren: boolean) => Promise<void>;
     onRenameGroup: (groupId: string, newName: string) => Promise<void>;
-    onReorder: (links: ProfileLink[]) => void;
+    onReorder: (links: ProfileLink[], revision?: number) => void;
 };
 
 function SortableLinkWrapper({
@@ -149,6 +153,8 @@ function findLinkById(links: ProfileLink[], id: string): { link: ProfileLink; pa
 
 export function LinksSection({
     username,
+    workspaceId = "",
+    revision = 0,
     links,
     showAdd,
     setShowAdd,
@@ -178,66 +184,83 @@ export function LinksSection({
         });
     }, []);
 
+    const revisionRef = React.useRef(revision);
+    const mountedRef = React.useRef(true);
+    React.useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; pendingPayloadRef.current = null; }; }, []);
     const isReorderingRef = React.useRef(false);
     const inFlightRef = React.useRef(false);
-    const pendingPayloadRef = React.useRef<{ orderedIds: string[]; groupOrders: Record<string, string[]> } | null>(null);
+    const pendingPayloadRef = React.useRef<{ baseRevision: number; orderedIds: string[]; groupOrders: Record<string, string[]> } | null>(null);
 
     React.useEffect(() => {
         if (!isReorderingRef.current) {
+            revisionRef.current = revision;
             if (JSON.stringify(links) !== JSON.stringify(localLinksRef.current)) {
                 localLinksRef.current = links;
                 setLocalLinks(links);
             }
         }
-    }, [links]);
+    }, [links, revision]);
 
     const saveOrder = React.useCallback(async () => {
-        if (inFlightRef.current) return;
+        if (inFlightRef.current || !mountedRef.current) return;
         inFlightRef.current = true;
         isReorderingRef.current = true;
-
-        while (pendingPayloadRef.current) {
-            const payload = pendingPayloadRef.current;
-            pendingPayloadRef.current = null;
-            setIsSaving(true);
-
-            try {
+        setIsSaving(true);
+        try {
+            while (pendingPayloadRef.current && mountedRef.current) {
+                const payload = pendingPayloadRef.current;
+                pendingPayloadRef.current = null;
+                const token = await getCsrfToken();
                 const res = await fetch("/api/links/reorder", {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    headers: { "Content-Type": "application/json", "x-csrf-token": token, "x-workspace-id": workspaceId },
                     body: JSON.stringify(payload),
                 });
-
-                if (!res.ok) {
-                    const refresh = await fetch("/api/links");
-                    const data = await refresh.json();
-                    updateLocalLinks(data.links || []);
-                    onReorder(data.links || []);
-                }
-            } catch {
-                try {
-                    const refresh = await fetch("/api/links");
-                    const data = await refresh.json();
-                    updateLocalLinks(data.links || []);
-                    onReorder(data.links || []);
-                } catch {
-                    // ignore
-                }
+                if (!mountedRef.current) return;
+                if (!res.ok) throw new Error(res.status === 409 ? "The link order changed in another tab. Review the refreshed links and drag again." : "The order could not be saved. Review the refreshed links and drag again.");
+                const accepted = await res.json();
+                if (!Number.isSafeInteger(accepted.revision)) throw new Error("The server returned an invalid order revision. Reload before trying again.");
+                revisionRef.current = accepted.revision;
+                onReorder(localLinksRef.current, accepted.revision);
+                // A later drag includes our accepted changes; it may follow this known
+                // commit, but must still conflict with any intervening remote writer.
+                const queued = pendingPayloadRef.current as (ReturnType<typeof buildReorderPayload> & { baseRevision: number }) | null;
+                if (queued) queued.baseRevision = accepted.revision;
             }
+        } catch (error) {
+            // Never replay a queued intent from a stale or uncertain snapshot.
+            pendingPayloadRef.current = null;
+            if (!mountedRef.current) return;
+            toast.error(error instanceof Error ? error.message : "Could not save the order.");
+            try {
+                const refresh = await fetch("/api/links", { cache: "no-store", headers: { "x-workspace-id": workspaceId } });
+                if (!refresh.ok) throw new Error("Refresh failed");
+                const data = await refresh.json();
+                if (!Number.isSafeInteger(data.revision)) throw new Error("Invalid revision");
+                if (!mountedRef.current) return;
+                revisionRef.current = data.revision;
+                updateLocalLinks(data.links || []);
+                onReorder(data.links || [], data.revision);
+            } catch {
+                toast.error("Could not refresh the link order. Reload this page before dragging again.");
+                revisionRef.current = -1;
+            }
+            pendingPayloadRef.current = null;
+        } finally {
+            inFlightRef.current = false;
+            isReorderingRef.current = false;
+            if (mountedRef.current) setIsSaving(false);
         }
-
-        inFlightRef.current = false;
-        setIsSaving(false);
-        isReorderingRef.current = false;
-    }, [updateLocalLinks, onReorder]);
+    }, [updateLocalLinks, onReorder, workspaceId]);
 
     const debouncedSave = useDebounce(() => saveOrder(), 500);
 
     const triggerReorder = React.useCallback((newList: ProfileLink[]) => {
+        if (revisionRef.current < 0) { toast.error("Reload this page before dragging again."); return; }
         updateLocalLinks(newList);
         onReorder(newList);
         isReorderingRef.current = true;
-        pendingPayloadRef.current = buildReorderPayload(newList);
+        pendingPayloadRef.current = { ...buildReorderPayload(newList), baseRevision: revisionRef.current };
         debouncedSave();
     }, [debouncedSave, onReorder, updateLocalLinks]);
 

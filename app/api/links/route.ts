@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { lockWorkspaceTopology } from "@/lib/linkReorder";
 import { Prisma } from "@prisma/client";
 import { triggerPusherEvent } from "@/lib/pusher";
 import { resolveActiveWorkspace } from "@/lib/workspace";
@@ -54,6 +55,7 @@ export async function POST(req: NextRequest) {
 
         try {
             const link = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+            await lockWorkspaceTopology(tx, workspace.id);
                 const maxOrder = await tx.link.aggregate({
                     where: { workspaceId: workspace.id, parentId: null },
                     _max: { position: true },
@@ -187,6 +189,7 @@ export async function POST(req: NextRequest) {
 
     try {
         const link = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+            await lockWorkspaceTopology(tx, workspace.id);
             const existingLink = await tx.link.findFirst({
                 where: {
                     workspaceId: workspace.id,
@@ -286,25 +289,20 @@ export async function POST(req: NextRequest) {
     }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.id) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const workspace = await resolveActiveWorkspace(session.user.id);
-    if (!workspace) return NextResponse.json({ links: [] });
+    const workspace = await resolveActiveWorkspace(session.user.id, req.headers.get("x-workspace-id"));
+    if (!workspace) return NextResponse.json({ links: [], revision: 0 });
 
-    const allLinks = await prisma.link.findMany({
-        where: { workspaceId: workspace.id },
-        orderBy: [
-            { position: 'asc' },
-            { createdAt: 'asc' }
-        ],
-    });
-
-    const links = nestLinks(allLinks);
-
-    return NextResponse.json({ links });
+    const snapshot = await prisma.$transaction(async tx => {
+        const current = await tx.workspace.findUniqueOrThrow({ where: { id: workspace.id }, select: { linkRevision: true } });
+        const links = await tx.link.findMany({ where: { workspaceId: workspace.id }, orderBy: [{ position: "asc" }, { createdAt: "asc" }] });
+        return { links: nestLinks(links), revision: current.linkRevision };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    return NextResponse.json(snapshot, { headers: { "Cache-Control": "no-store" } });
 }

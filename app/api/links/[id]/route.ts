@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { lockWorkspaceTopology } from "@/lib/linkReorder";
 import { Prisma } from "@prisma/client";
 import { triggerPusherEvent } from "@/lib/pusher";
 import { resolveActiveWorkspace } from "@/lib/workspace";
@@ -196,6 +197,8 @@ export async function PUT(
 
   try {
     const updatedLink = await prisma.$transaction(async (tx) => {
+        await lockWorkspaceTopology(tx, link.workspaceId);
+        if (data.parentId && !await tx.link.findFirst({ where: { id: data.parentId, workspaceId: link.workspaceId, isGroup: true } })) throw Object.assign(new Error("INVALID_GROUP"), { code: "INVALID_GROUP" });
         // Enforce uniqueness for the resulting route if platform is changing
         if (data.platform && data.platform !== "system_group") {
             const proposedRoute = link.alias || data.platform;
@@ -231,6 +234,7 @@ export async function PUT(
   } catch (err: unknown) {
     const error = err as { code?: string; proposedRoute?: string };
     
+    if (error?.code === "INVALID_GROUP") return NextResponse.json({ error: "The specified group does not exist" }, { status: 400 });
     if (error?.code === "ROUTE_ALREADY_EXISTS") {
         return NextResponse.json(
             { error: `The route '/${error.proposedRoute}' is already in use.` },
@@ -299,6 +303,7 @@ export async function DELETE(
   // Group deletion with transaction
   if (link.isGroup) {
     await prisma.$transaction(async (tx) => {
+      await lockWorkspaceTopology(tx, link.workspaceId);
       if (deleteChildren) {
         // Delete all children first, then the group
         await tx.link.deleteMany({
@@ -337,8 +342,9 @@ export async function DELETE(
   }
 
   // Regular link deletion
-  await prisma.link.delete({
-    where: { id },
+  await prisma.$transaction(async tx => {
+    await lockWorkspaceTopology(tx, link.workspaceId);
+    await tx.link.delete({ where: { id } });
   });
 
   // Deleted links disappear from the public profile — eagerly purge and repopulate cache.
