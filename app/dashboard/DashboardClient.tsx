@@ -375,7 +375,6 @@ async function deleteLink(id: string) {
             })
     );
 
-    let deleteTimer: ReturnType<typeof setTimeout>;
 
     // ---------------------------------------------------------
     // PERFORM SERVER DELETE
@@ -445,7 +444,7 @@ async function deleteLink(id: string) {
     // ---------------------------------------------------------
     // PERMANENT DELETE AFTER 5 SECONDS
     // ---------------------------------------------------------
-    deleteTimer = setTimeout(() => {
+    const deleteTimer = setTimeout(() => {
         toast.dismiss(toastId);
         performDelete();
     }, 5000);
