@@ -32,7 +32,12 @@ export default function EditProfileCard({
     const [checking, setChecking] = useState(false);
 
     function checkUsername(value: string) {
-        setUsername(value.toLowerCase());
+        const normalizedValue = value.toLowerCase();
+        if (normalizedValue === username) {
+            return;
+        }
+
+        setUsername(normalizedValue);
         setAvailable(null);
         setErrorMsg(null);
         setChecking(false);

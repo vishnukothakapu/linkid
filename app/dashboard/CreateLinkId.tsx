@@ -22,6 +22,10 @@ export default function CreateLinkId() {
 
     function checkUsername(value: string) {
         const normalizedValue = value.toLowerCase();
+        if (normalizedValue === username) {
+            return;
+        }
+
         setUsername(normalizedValue);
         setAvailable(null);
         setError(null);
