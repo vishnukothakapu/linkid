@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,52 +30,54 @@ export default function EditProfileCard({
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [checking, setChecking] = useState(false);
-    const latestRequestId = useRef(0);
 
     function checkUsername(value: string) {
         setUsername(value.toLowerCase());
         setAvailable(null);
         setErrorMsg(null);
+        setChecking(false);
     }
 
     useEffect(() => {
-        const requestId = ++latestRequestId.current;
+        const abortController = new AbortController();
 
         const timer = setTimeout(async () => {
             if (username.length < 3 || username === initialUsername) {
-                if (requestId === latestRequestId.current) {
-                    setAvailable(null);
-                    setErrorMsg(null);
-                    setChecking(false);
-                }
+                setAvailable(null);
+                setErrorMsg(null);
+                setChecking(false);
                 return;
             }
 
-            if (requestId === latestRequestId.current) {
-                setChecking(true);
-            }
+            setChecking(true);
 
             try {
-                const res = await fetch(`/api/username/check?username=${encodeURIComponent(username)}`);
-                const data = await res.json();
+                const res = await fetch(`/api/username/check?username=${encodeURIComponent(username)}`, {
+                    signal: abortController.signal,
+                });
+                const data: { available?: boolean; error?: string } = await res.json();
 
-                if (requestId === latestRequestId.current) {
-                    setAvailable(data.available);
-                    setErrorMsg(data.error || null);
-                }
-            } catch {
-                if (requestId === latestRequestId.current) {
-                    setAvailable(null);
-                    setErrorMsg(null);
-                }
+                if (abortController.signal.aborted) return;
+
+                setAvailable(data.available ?? null);
+                setErrorMsg(data.error || null);
+            } catch (error) {
+                if (abortController.signal.aborted || (error instanceof Error && error.name === "AbortError")) return;
+
+                console.error("Username check failed:", error);
+                setAvailable(null);
+                setErrorMsg(null);
             } finally {
-                if (requestId === latestRequestId.current) {
+                if (!abortController.signal.aborted) {
                     setChecking(false);
                 }
             }
         }, 400);
 
-        return () => clearTimeout(timer);
+        return () => {
+            clearTimeout(timer);
+            abortController.abort();
+        };
     }, [username, initialUsername]);
 
     function validate(): string | null {
