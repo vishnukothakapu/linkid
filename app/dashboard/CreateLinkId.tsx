@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,61 +19,72 @@ export default function CreateLinkId() {
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [checking, setChecking] = useState(false);
-    const abortRef = useRef<AbortController | null>(null);
 
-    const checkUsername = useCallback(async (value: string) => {
-        value = value.toLowerCase();
-        setUsername(value);
-        setError(null);
-
-        if (value.length < 3) {
-            setAvailable(null);
-            setSuggestions([]);
-            setChecking(false);
+    function checkUsername(value: string) {
+        const normalizedValue = value.toLowerCase();
+        if (normalizedValue === username) {
             return;
         }
 
-        const validation = validateUsername(value);
+        setUsername(normalizedValue);
+        setAvailable(null);
+        setError(null);
+        setSuggestions([]);
+        setChecking(false);
+
+        if (normalizedValue.length < 3) {
+            return;
+        }
+
+        const validation = validateUsername(normalizedValue);
         if (!validation.valid) {
             setAvailable(false);
             setError(validation.error ?? "Invalid username");
-            setSuggestions([]);
-            setChecking(false);
+        }
+    }
+
+    useEffect(() => {
+        if (username.length < 3 || !validateUsername(username).valid) {
             return;
         }
 
-        abortRef.current?.abort();
         const abortController = new AbortController();
-        abortRef.current = abortController;
-        setChecking(true);
+        const timer = setTimeout(async () => {
+            setChecking(true);
 
-        try {
-            const res = await fetch(`/api/username/check?username=${value}`, {
-                signal: abortController.signal,
-            });
-            const data = await res.json();
-            
-            if (abortController.signal.aborted) return;
-            
-            if (data.available) {
-                setAvailable(true);
-            } else {
-                setAvailable(false);
-                setError(data.error ?? "Username already taken");
-                setSuggestions(data.suggestions ?? []);
+            try {
+                const res = await fetch(`/api/username/check?username=${encodeURIComponent(username)}`, {
+                    signal: abortController.signal,
+                });
+                const data: { available?: boolean; error?: string; suggestions?: string[] } = await res.json();
+
+                if (abortController.signal.aborted) return;
+
+                if (data.available) {
+                    setAvailable(true);
+                } else {
+                    setAvailable(false);
+                    setError(data.error ?? "Username already taken");
+                    setSuggestions(data.suggestions ?? []);
+                }
+            } catch (e) {
+                if (abortController.signal.aborted || (e instanceof Error && e.name === "AbortError")) return;
+
+                console.error("Username check failed:", e);
+                setAvailable(null);
+                setSuggestions([]);
+            } finally {
+                if (!abortController.signal.aborted) {
+                    setChecking(false);
+                }
             }
-        } catch (e) {
-            if (abortController.signal.aborted) return;
-            
-            console.error("Username check failed:", e);
-            setAvailable(null);
-            setSuggestions([]);
-        } finally {
-            if (!abortController.signal.aborted) {
-                setChecking(false);
-            }
-        }
-    }, []);
+        }, 400);
+
+        return () => {
+            clearTimeout(timer);
+            abortController.abort();
+        };
+    }, [username]);
 
     async function createLinkId() {
         setLoading(true);
