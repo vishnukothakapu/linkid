@@ -55,6 +55,17 @@ export async function upsertProfileDraft(
   workspaceId: string,
   data: Partial<ProfileSnapshot>
 ): Promise<ProfileSnapshot> {
+  if (data.bio != null) {
+    const bioCharacterCount = Array.from(
+      new Intl.Segmenter(undefined, {
+        granularity: "grapheme",
+      }).segment(data.bio)
+    ).length;
+
+    if (bioCharacterCount > 160) {
+      throw new Error("Bio cannot exceed 160 characters.");
+    }
+  }
   // Validate username if it's being changed
   if (data.username) {
     const basicValidation = validateUsername(data.username);
@@ -302,6 +313,16 @@ export async function publishProfileDraft(
       themeCustom: draft.themeCustom ?? workspace.themeCustom,
       backgroundImage: draft.backgroundImage ?? workspace.backgroundImage,
     };
+
+    const bioCharacterCount = Array.from(
+      new Intl.Segmenter(undefined, {
+        granularity: "grapheme",
+      }).segment(afterSnapshot.bio ?? "")
+    ).length;
+
+    if (bioCharacterCount > 160) {
+      throw new Error("Bio cannot exceed 160 characters.");
+    }
 
     const diff = diffProfileSnapshots(beforeSnapshot, afterSnapshot);
 

@@ -10,6 +10,21 @@ import { Check, X } from "lucide-react";
 
 const USERNAME_REGEX = /^[a-zA-Z0-9-]+$/;
 
+const bioSegmenter = new Intl.Segmenter(undefined, {
+    granularity: "grapheme",
+});
+
+function getBioCharacterCount(value: string): number {
+    return Array.from(bioSegmenter.segment(value)).length;
+}
+
+function limitBioCharacters(value: string): string {
+    return Array.from(bioSegmenter.segment(value))
+        .slice(0, 160)
+        .map(({ segment }) => segment)
+        .join("");
+}
+
 export default function EditProfileCard({
     initialName,
     initialUsername,
@@ -30,6 +45,8 @@ export default function EditProfileCard({
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [checking, setChecking] = useState(false);
+
+    const bioCharacterCount = getBioCharacterCount(bio);
 
     function checkUsername(value: string) {
         const normalizedValue = value.toLowerCase();
@@ -94,7 +111,7 @@ export default function EditProfileCard({
         return "Username must be ≥ 3 chars.";
       if (!USERNAME_REGEX.test(username.trim()))
         return "Letters, numbers, and hyphens only.";
-      if (bio.trim().length > 160)
+      if (getBioCharacterCount(bio.trim()) > 160)
         return "Bio max 160 characters.";
       return null;
     }
@@ -172,7 +189,7 @@ export default function EditProfileCard({
                             ⚠️ <strong>Heads up:</strong> Changing your username may affect existing shared links. Old links will automatically redirect to your new username.
                         </div>
                     )}
-                    
+
                     <div role="status" aria-live="polite" aria-atomic="true">
                         {checking && (
                             <p className="text-sm text-muted-foreground">
@@ -199,23 +216,22 @@ export default function EditProfileCard({
                     <textarea
                         id="profile-bio"
                         className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        maxLength={160}
                         value={bio}
-                        onChange={(e) => setBio(e.target.value)}
+                        onChange={(e) => setBio(limitBioCharacters(e.target.value))}
                         placeholder="Tell something about yourself..."
                         aria-describedby="bio-character-count"
                     />
                     <p
                         id="bio-character-count"
                         className={`text-right text-xs ${
-                            bio.length > 140
+                            bioCharacterCount > 140
                                 ? "font-medium text-red-600 dark:text-red-400"
                                 : "text-muted-foreground"
                         }`}
                         aria-live="polite"
                         aria-atomic="true"
                     >
-                        {bio.length}/160 characters
+                        {bioCharacterCount}/160 characters
                     </p>
                 </div>
 
