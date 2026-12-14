@@ -18,13 +18,6 @@ function getBioCharacterCount(value: string): number {
     return Array.from(bioSegmenter.segment(value)).length;
 }
 
-function limitBioCharacters(value: string): string {
-    return Array.from(bioSegmenter.segment(value))
-        .slice(0, 160)
-        .map(({ segment }) => segment)
-        .join("");
-}
-
 export default function EditProfileCard({
     initialName,
     initialUsername,
@@ -103,17 +96,17 @@ export default function EditProfileCard({
     }, [username, initialUsername]);
 
     function validate(): string | null {
-      if (!name.trim())
-        return "Name cannot be empty.";
-      if (name.trim().length < 2)
-        return "Name must be ≥ 2 chars.";
-      if (username.trim().length < 3)
-        return "Username must be ≥ 3 chars.";
-      if (!USERNAME_REGEX.test(username.trim()))
-        return "Letters, numbers, and hyphens only.";
-      if (getBioCharacterCount(bio.trim()) > 160)
-        return "Bio max 160 characters.";
-      return null;
+        if (!name.trim())
+            return "Name cannot be empty.";
+        if (name.trim().length < 2)
+            return "Name must be ≥ 2 chars.";
+        if (username.trim().length < 3)
+            return "Username must be ≥ 3 chars.";
+        if (!USERNAME_REGEX.test(username.trim()))
+            return "Letters, numbers, and hyphens only.";
+        if (getBioCharacterCount(bio.trim()) > 160)
+            return "Bio max 160 characters.";
+        return null;
     }
 
     async function saveChanges() {
@@ -129,8 +122,8 @@ export default function EditProfileCard({
                 "x-csrf-token": csrfToken,
                 ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
             },
-            body: JSON.stringify({ 
-                name: name.trim(), 
+            body: JSON.stringify({
+                name: name.trim(),
                 username: username.trim(),
                 bio: bio.trim(),
             }),
@@ -142,7 +135,7 @@ export default function EditProfileCard({
             alert("Failed to save draft");
             return;
         }
-        if(onSuccess) onSuccess();
+        if (onSuccess) onSuccess();
         window.location.reload();
     }
 
@@ -210,24 +203,29 @@ export default function EditProfileCard({
                         )}
                     </div>
                 </div>
-                
+
                 <div className="space-y-1">
                     <Label htmlFor="profile-bio">Bio</Label>
                     <textarea
                         id="profile-bio"
                         className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         value={bio}
-                        onChange={(e) => setBio(limitBioCharacters(e.target.value))}
+                        onChange={(e) => {
+                            const nextBio = e.target.value;
+
+                            if (getBioCharacterCount(nextBio) <= 160) {
+                                setBio(nextBio);
+                            }
+                        }}
                         placeholder="Tell something about yourself..."
                         aria-describedby="bio-character-count"
                     />
                     <p
                         id="bio-character-count"
-                        className={`text-right text-xs ${
-                            bioCharacterCount > 140
+                        className={`text-right text-xs ${bioCharacterCount > 140
                                 ? "font-medium text-red-600 dark:text-red-400"
                                 : "text-muted-foreground"
-                        }`}
+                            }`}
                         aria-live="polite"
                         aria-atomic="true"
                     >
