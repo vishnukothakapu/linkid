@@ -195,16 +195,27 @@ export default function EditProfileCard({
                 </div>
                 
                 <div className="space-y-1">
-                    <Label>Bio</Label>
+                    <Label htmlFor="profile-bio">Bio</Label>
                     <textarea
-                        className="w-full rounded-md border p-2 text-sm"
+                        id="profile-bio"
+                        className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         maxLength={160}
                         value={bio}
                         onChange={(e) => setBio(e.target.value)}
                         placeholder="Tell something about yourself..."
+                        aria-describedby="bio-character-count"
                     />
-                    <p className="text-xs text-muted-foreground text-right">
-                        {bio.length}/160
+                    <p
+                        id="bio-character-count"
+                        className={`text-right text-xs ${
+                            bio.length > 140
+                                ? "font-medium text-red-600 dark:text-red-400"
+                                : "text-muted-foreground"
+                        }`}
+                        aria-live="polite"
+                        aria-atomic="true"
+                    >
+                        {bio.length}/160 characters
                     </p>
                 </div>
 
