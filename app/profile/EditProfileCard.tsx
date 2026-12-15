@@ -10,6 +10,14 @@ import { Check, X } from "lucide-react";
 
 const USERNAME_REGEX = /^[a-zA-Z0-9-]+$/;
 
+const bioSegmenter = new Intl.Segmenter(undefined, {
+    granularity: "grapheme",
+});
+
+function getBioCharacterCount(value: string): number {
+    return Array.from(bioSegmenter.segment(value)).length;
+}
+
 export default function EditProfileCard({
     initialName,
     initialUsername,
@@ -30,6 +38,8 @@ export default function EditProfileCard({
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [checking, setChecking] = useState(false);
+
+    const bioCharacterCount = getBioCharacterCount(bio);
 
     function checkUsername(value: string) {
         const normalizedValue = value.toLowerCase();
@@ -86,17 +96,17 @@ export default function EditProfileCard({
     }, [username, initialUsername]);
 
     function validate(): string | null {
-      if (!name.trim())
-        return "Name cannot be empty.";
-      if (name.trim().length < 2)
-        return "Name must be ≥ 2 chars.";
-      if (username.trim().length < 3)
-        return "Username must be ≥ 3 chars.";
-      if (!USERNAME_REGEX.test(username.trim()))
-        return "Letters, numbers, and hyphens only.";
-      if (bio.trim().length > 160)
-        return "Bio max 160 characters.";
-      return null;
+        if (!name.trim())
+            return "Name cannot be empty.";
+        if (name.trim().length < 2)
+            return "Name must be ≥ 2 chars.";
+        if (username.trim().length < 3)
+            return "Username must be ≥ 3 chars.";
+        if (!USERNAME_REGEX.test(username.trim()))
+            return "Letters, numbers, and hyphens only.";
+        if (getBioCharacterCount(bio.trim()) > 160)
+            return "Bio max 160 characters.";
+        return null;
     }
 
     async function saveChanges() {
@@ -112,8 +122,8 @@ export default function EditProfileCard({
                 "x-csrf-token": csrfToken,
                 ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
             },
-            body: JSON.stringify({ 
-                name: name.trim(), 
+            body: JSON.stringify({
+                name: name.trim(),
                 username: username.trim(),
                 bio: bio.trim(),
             }),
@@ -125,7 +135,7 @@ export default function EditProfileCard({
             alert("Failed to save draft");
             return;
         }
-        if(onSuccess) onSuccess();
+        if (onSuccess) onSuccess();
         window.location.reload();
     }
 
@@ -172,7 +182,7 @@ export default function EditProfileCard({
                             ⚠️ <strong>Heads up:</strong> Changing your username may affect existing shared links. Old links will automatically redirect to your new username.
                         </div>
                     )}
-                    
+
                     <div role="status" aria-live="polite" aria-atomic="true">
                         {checking && (
                             <p className="text-sm text-muted-foreground">
@@ -193,18 +203,33 @@ export default function EditProfileCard({
                         )}
                     </div>
                 </div>
-                
+
                 <div className="space-y-1">
-                    <Label>Bio</Label>
+                    <Label htmlFor="profile-bio">Bio</Label>
                     <textarea
-                        className="w-full rounded-md border p-2 text-sm"
-                        maxLength={160}
+                        id="profile-bio"
+                        className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         value={bio}
-                        onChange={(e) => setBio(e.target.value)}
+                        onChange={(e) => {
+                            const nextBio = e.target.value;
+
+                            if (getBioCharacterCount(nextBio) <= 160) {
+                                setBio(nextBio);
+                            }
+                        }}
                         placeholder="Tell something about yourself..."
+                        aria-describedby="bio-character-count"
                     />
-                    <p className="text-xs text-muted-foreground text-right">
-                        {bio.length}/160
+                    <p
+                        id="bio-character-count"
+                        className={`text-right text-xs ${bioCharacterCount > 140
+                                ? "font-medium text-red-600 dark:text-red-400"
+                                : "text-muted-foreground"
+                            }`}
+                        aria-live="polite"
+                        aria-atomic="true"
+                    >
+                        {bioCharacterCount}/160 characters
                     </p>
                 </div>
 

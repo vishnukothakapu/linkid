@@ -13,8 +13,17 @@ export async function PATCH(req: NextRequest) {
     }
 
     const body = await req.json();
-    let { username, name, bio, image, themeType, themeColor, themeCustom, workspaceId: bodyWorkspaceId } = body;
-    username = username?.toLowerCase();
+    const {
+      username: rawUsername,
+      name,
+      bio,
+      image,
+      themeType,
+      themeColor,
+      themeCustom,
+      workspaceId: bodyWorkspaceId,
+    } = body;
+    const username = rawUsername?.toLowerCase();
 
     const preferredWorkspaceId = req.headers.get("x-workspace-id") || req.nextUrl?.searchParams?.get("workspaceId") || bodyWorkspaceId;
     const workspace = await resolveActiveWorkspace(session.user.id, preferredWorkspaceId);
@@ -43,6 +52,13 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ success: true, draft }, { status: 200 });
   } catch (error: unknown) {
     const err = error as { message?: string };
+
+    if (err.message?.includes("Bio cannot exceed")) {
+      return NextResponse.json(
+        { error: err.message },
+        { status: 400 }
+      );
+    }
     if (err.message?.includes("Username not available") || err.message?.includes("Username already taken")) {
       return NextResponse.json(
         { error: "Username already taken" },
