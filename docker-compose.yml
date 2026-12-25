@@ -1,1 +1,15 @@
-﻿version: "3"
+services:
+  postgres:
+    image: postgres:16
+    container_name: linkid-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: linkid
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
