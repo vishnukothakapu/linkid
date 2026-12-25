@@ -218,7 +218,10 @@ export function AnalyticsOverview() {
     };
 
     const exportToCSV = () =>
-        downloadExport("/api/analytics/export?format=csv", "analytics-export.csv");
+        downloadExport(
+            `/api/analytics/export?format=csv&days=${days}`,
+            "analytics-export.csv"
+        );
 
     const exportToJSON = () =>
         downloadExport(
