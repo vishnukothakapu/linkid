@@ -60,7 +60,7 @@ export default function EditProfileModal({
                 </DialogTrigger>
 
                 <DialogContent
-                    className="sm:max-w-md space-y-2"
+                    className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md space-y-2"
                     // Otherwise the browser's mousedown takes focus off the confirmation.
                     onPointerDownOutside={(event) => event.detail.originalEvent.preventDefault()}
                 >
