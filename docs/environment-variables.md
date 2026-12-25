@@ -8,6 +8,8 @@ To get started locally, copy `.env.example` to `.env` and fill in the required v
 cp .env.example .env
 ```
 
+After copying `.env.example`, either clear `DIRECT_URL` if you do not use it, or set it to the direct connection string for the same database as `DATABASE_URL` (`prisma.config.ts` prefers `DIRECT_URL` when set).
+
 > **Security note:** Never commit `.env` or real credentials, API keys, or secrets to version control. Use placeholder values only in documentation.
 
 ---
@@ -60,14 +62,14 @@ General application configuration.
 
 ## Email (SMTP Configuration)
 
-Used by `lib/email.ts` to send transactional emails (such as verification emails).
+Used by `lib/email.ts` to send transactional emails (such as verification emails). All four `SMTP_*` variables are required for email delivery, including registration verification (without them, registration still returns success, credentials login rejects unverified accounts, and development mode logs the verification URL as a fallback).
 
 | Variable | Description | Required | Example |
 | --- | --- | --- | --- |
-| `SMTP_HOST` | SMTP server hostname. | No | `smtp.gmail.com` |
-| `SMTP_PORT` | SMTP server port. | No | `587` |
-| `SMTP_USER` | SMTP authentication username. | No | `yourname@gmail.com` |
-| `SMTP_PASS` | SMTP authentication password or app password. | No | `your_app_password` |
+| `SMTP_HOST` | SMTP server hostname. Required (along with `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS`) for email delivery, including registration verification. | For email | `smtp.gmail.com` |
+| `SMTP_PORT` | SMTP server port. Required (along with `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS`) for email delivery, including registration verification. | For email | `587` |
+| `SMTP_USER` | SMTP authentication username. Required (along with `SMTP_HOST`, `SMTP_PORT`, and `SMTP_PASS`) for email delivery, including registration verification. | For email | `yourname@gmail.com` |
+| `SMTP_PASS` | SMTP authentication password or app password. Required (along with `SMTP_HOST`, `SMTP_PORT`, and `SMTP_USER`) for email delivery, including registration verification. | For email | `your_app_password` |
 | `EMAIL_FROM` | Sender email address for outgoing emails. Defaults to `noreply@linkid.app`. | No | `yourname@gmail.com` |
 
 ---
@@ -103,10 +105,11 @@ Used by `app/api/profile/avatar/route.ts` for uploading and managing user profil
 
 Used for distributed public profile caching (`lib/redis.ts`, `lib/profileCache.ts`) and distributed API rate limiting (`lib/rateLimit.ts`).
 
-Current API rate limits:
-- `/api/auth/*`: 5 requests/minute per IP
-- `/api/username/*`: 15 requests/minute per IP
-- `/api/links/*`: 30 requests/minute per IP
+Current API rate limits (applies only to the listed routes, not all `/api/auth/*` or `/api/links/*` routes):
+- `/api/auth/callback/credentials`: 5 requests/minute per IP (`auth-credentials:${ip}`, enforced in `proxy.ts`)
+- `/api/username/check`: 10 requests/minute per IP (`username-check:${ip}`)
+- `/api/username/create`: 10 requests/minute per IP (`username-create:${ip}`)
+- Link mutations (`POST /api/links`, `PUT /api/links/[id]`, `DELETE /api/links/[id]`): 30 requests/minute per user (`link-mutate:${userId}`)
 
 When Upstash Redis credentials are omitted, rate limiting falls back to an in-memory store for local development.
 
