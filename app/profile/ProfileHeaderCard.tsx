@@ -18,7 +18,7 @@ import toast from "react-hot-toast";
 import { getCsrfToken } from "@/lib/csrfClient";
 import { useSession } from "next-auth/react";
 import { AvatarCropModal } from "./AvatarCropModal";
-import { Check, Pencil, Trash2, Upload } from "lucide-react";
+import { Camera, Check, Trash2, Upload } from "lucide-react";
 
 export function ProfileHeaderCard({
     user,
@@ -244,34 +244,40 @@ export function ProfileHeaderCard({
                         })}
                     </div>
 
-                    <DialogFooter className="flex-col gap-2 sm:flex-row">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={handleUploadClick}
-                            disabled={uploading}
-                        >
-                            <Upload className="mr-2 h-4 w-4" />
-                            Upload Photo
-                        </Button>
-
-                        {avatarUrl && (
+                    <div className="space-y-2">
+                        <DialogFooter className="flex-col gap-2 sm:flex-row">
                             <Button
                                 type="button"
-                                variant="destructive"
-                                onClick={handleRemoveAvatar}
+                                variant="outline"
+                                onClick={handleUploadClick}
                                 disabled={uploading}
                             >
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Remove Avatar
+                                <Upload className="mr-2 h-4 w-4" />
+                                Upload Photo
                             </Button>
-                        )}
-                    </DialogFooter>
+
+                            {avatarUrl && (
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    onClick={handleRemoveAvatar}
+                                    disabled={uploading}
+                                >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Remove Avatar
+                                </Button>
+                            )}
+                        </DialogFooter>
+
+                        <p className="text-center text-xs text-muted-foreground sm:text-right">
+                            JPG, PNG or WebP · Maximum file size 2 MB
+                        </p>
+                    </div>
                 </DialogContent>
             </Dialog>
 
             <Card className="shadow-sm">
-                <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
+                <CardContent className="relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
                     <div className="relative group w-fit">
                         <Avatar className="h-16 w-16 sm:h-20 sm:w-20">
                             <AvatarImage src={avatarUrl ?? undefined} />
@@ -291,7 +297,7 @@ export function ProfileHeaderCard({
                                 {uploading ? (
                                     <span className="text-[10px]">...</span>
                                 ) : (
-                                    <Pencil className="h-3.5 w-3.5" />
+                                    <Camera className="h-3.5 w-3.5" />
                                 )}
                             </button>
                         </div>
