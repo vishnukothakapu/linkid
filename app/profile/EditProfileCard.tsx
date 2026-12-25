@@ -24,12 +24,14 @@ export default function EditProfileCard({
     initialBio,
     workspaceId,
     onSuccess,
+    onDirtyChange,
 }: {
     initialName: string;
     initialUsername: string;
     initialBio?: string | null;
     workspaceId?: string;
     onSuccess?: () => void;
+    onDirtyChange?: (isDirty: boolean) => void;
 }) {
     const [name, setName] = useState(initialName);
     const [username, setUsername] = useState(initialUsername);
@@ -143,6 +145,10 @@ export default function EditProfileCard({
         name.trim() !== initialName.trim() ||
         username.trim() !== initialUsername.trim() ||
         bio.trim() !== (initialBio || "").trim();
+
+    useEffect(() => {
+        onDirtyChange?.(isDirty);
+    }, [isDirty, onDirtyChange]);
 
     return (
         <Card>
