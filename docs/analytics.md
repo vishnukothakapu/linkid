@@ -182,7 +182,7 @@ Any other `format` value returns HTTP `400` (`"Unsupported format. Use one of: c
 Run the analytics and retention unit tests:
 
 ```bash
-npx tsx --test lib/analytics.test.ts lib/analyticsUtils.test.ts lib/analyticsRetention.test.ts
+npx tsx --test --experimental-test-module-mocks lib/analytics.test.ts lib/analyticsUtils.test.ts lib/analyticsRetention.test.ts
 ```
 
 To test end-to-end click processing and retention locally:
@@ -190,7 +190,7 @@ To test end-to-end click processing and retention locally:
 1. Start the app (`npm run dev`) and trigger clicks on a public link (`/<username>/<platform>` or `POST /api/links/click`).
 2. Process queued `"analytics-click"` jobs with the background worker:
    ```bash
-   npx tsx scripts/worker.ts
+   npx tsx --conditions=react-server --env-file=.env scripts/worker.ts
    ```
    Or trigger `GET /api/jobs/analytics` with `Authorization: Bearer <CRON_SECRET>`.
 3. Preview retention maintenance without modifying data:
@@ -204,6 +204,6 @@ To test end-to-end click processing and retention locally:
 
 - **Clicks aren't appearing in `/dashboard` analytics**: `trackLinkClick()` only enqueues an `"analytics-click"` job. Make sure either `scripts/worker.ts` is running or `/api/jobs/analytics` is being invoked with `CRON_SECRET`.
 - **CSV / `raw` exports or breakdowns show fewer clicks than Total Clicks**: Check `summary.retention.purgedDaysCount` or the `X-Analytics-Raw-Purged-Days` response header — `ClickEvent` rows for purged UTC days have been deleted while `DailyLinkAnalytics` totals are preserved.
-- **`POST /api/analytics/aggregate` returns `409 Conflict`**: Target dates include `FINALIZED` or `PURGED` days. Pass `skipFinalized: true` to skip them; `PURGED` days cannot be recomputed because raw `ClickEvent` rows are gone.
+- **`POST /api/analytics/aggregate` returns `409 Conflict`**: Target dates include `FINALIZED` or `PURGED` days. Pass `skipFinalized: true` with `mode: "safe"` (the default) to skip them; in `mode: "repair"`, `PURGED` days still return `409` because raw `ClickEvent` rows are gone, so exclude purged dates from the repair request or use `safe` mode.
 - **`GET /api/analytics/summary` or `export` returns `400`**: Verify `days` is `1`–`365` or `all`, and `format` is one of `csv`, `json`, `pdf`, `raw`.
 - **Cron/maintenance endpoints return `500` or `401`**: Ensure `CRON_SECRET` and/or `ANALYTICS_CRON_SECRET` are configured in `.env` and sent in `Authorization: Bearer ...` or `x-analytics-secret`.
