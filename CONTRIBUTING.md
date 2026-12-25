@@ -68,7 +68,7 @@ cp .env.example .env
 Fill in your `.env` values. At minimum you need:
 
 ```env
-DATABASE_URL="postgresql://postgres:password@localhost:5432/linkid"
+DATABASE_URL="postgresql://postgres:password@localhost:5432/linkid?sslmode=disable"
 NEXTAUTH_SECRET="any-random-string-for-local-dev"
 NEXTAUTH_URL="http://localhost:3000"
 ```
