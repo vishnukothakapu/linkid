@@ -25,7 +25,7 @@
 
 
 
-[Live Demo](https://linkid.qzz.io) · [Docs](https://github.com/vishnukothakapu/linkid/wiki) · [Report Bug](https://github.com/vishnukothakapu/linkid/issues) · [Request Feature](https://github.com/vishnukothakapu/linkid/issues)
+[Live Demo](https://linkid.qzz.io) · [Docs](https://github.com/vishnukothakapu/linkid/wiki) · [Analytics Docs](./docs/analytics.md) · [Report Bug](https://github.com/vishnukothakapu/linkid/issues) · [Request Feature](https://github.com/vishnukothakapu/linkid/issues)
 
 <br />
 
