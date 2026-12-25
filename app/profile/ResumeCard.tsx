@@ -58,7 +58,10 @@ export function ResumeCard({ initialResumeUrl, initialDownloadCount }: ResumeCar
                 return;
             }
 
-            setOriginalUrl(resumeUrl.trim() || "");
+            const savedUrl = data.resumeUrl ?? "";
+            setOriginalUrl(savedUrl);
+            // Keep anything typed while the save was in progress.
+            setResumeUrl((current) => (current === resumeUrl ? savedUrl : current));
             toast.success("Resume URL saved successfully!");
         } catch (error) {
             toast.error("Failed to save resume URL");
@@ -183,7 +186,7 @@ export function ResumeCard({ initialResumeUrl, initialDownloadCount }: ResumeCar
                         <Button
                             variant="destructive"
                             onClick={handleRemove}
-                            disabled={loading}
+                            disabled={loading || saving}
                             className="sm:w-auto"
                         >
                             <Trash2 className="h-4 w-4" />
@@ -192,7 +195,7 @@ export function ResumeCard({ initialResumeUrl, initialDownloadCount }: ResumeCar
                     )}
                     <Button
                         onClick={handleSave}
-                        disabled={saving || (!isDirty && !!originalUrl)}
+                        disabled={saving || loading || (!isDirty && !!originalUrl)}
                         className="sm:w-auto"
                     >
                         {saving ? "Saving..." : "Save Resume URL"}

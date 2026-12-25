@@ -26,8 +26,8 @@ function typeUrl(url: string) {
     fireEvent.change(screen.getByRole("textbox", { name: "Resume URL" }), { target: { value: url } });
 }
 
-function mockResponse(ok: boolean) {
-    global.fetch = jest.fn().mockResolvedValue({ ok, json: async () => ({}) });
+function mockResponse(ok: boolean, resumeUrl: string | null = null) {
+    global.fetch = jest.fn().mockResolvedValue({ ok, json: async () => ({ resumeUrl }) });
 }
 
 describe("ResumeCard preview link", () => {
@@ -72,7 +72,7 @@ describe("ResumeCard preview link", () => {
     });
 
     it("uses the new URL after a successful save", async () => {
-        mockResponse(true);
+        mockResponse(true, NEW_URL);
         renderCard(SAVED_URL);
 
         typeUrl(NEW_URL);
@@ -80,6 +80,46 @@ describe("ResumeCard preview link", () => {
 
         await waitFor(() => expect(toast.success).toHaveBeenCalled());
         expect(queryPreview()).toHaveAttribute("href", NEW_URL);
+    });
+
+    it("uses the URL the server stored, not the text that was typed", async () => {
+        mockResponse(true, "https://example.com/cv.pdf");
+        renderCard(null);
+
+        typeUrl("example.com:443/cv.pdf");
+        fireEvent.click(screen.getByRole("button", { name: "Save Resume URL" }));
+
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        expect(queryPreview()).toHaveAttribute("href", "https://example.com/cv.pdf");
+        expect(screen.getByRole("textbox", { name: "Resume URL" })).toHaveValue("https://example.com/cv.pdf");
+    });
+
+    it("keeps edits made while a save is in progress", async () => {
+        mockResponse(true, NEW_URL);
+        renderCard(SAVED_URL);
+
+        typeUrl(NEW_URL);
+        fireEvent.click(screen.getByRole("button", { name: "Save Resume URL" }));
+        typeUrl("https://example.com/later.pdf");
+
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        expect(queryPreview()).toHaveAttribute("href", NEW_URL);
+        expect(screen.getByRole("textbox", { name: "Resume URL" })).toHaveValue("https://example.com/later.pdf");
+    });
+
+    it.each([
+        ["Save Resume URL", "Remove Resume"],
+        ["Remove Resume", "Save Resume URL"],
+    ])("blocks the other action while %s is in progress", async (clicked, blocked) => {
+        mockResponse(true, NEW_URL);
+        renderCard(SAVED_URL);
+        typeUrl(NEW_URL);
+        expect(screen.getByRole("button", { name: blocked })).toBeEnabled();
+
+        fireEvent.click(screen.getByRole("button", { name: clicked }));
+
+        expect(screen.getByRole("button", { name: blocked })).toBeDisabled();
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
     });
 
     it("keeps the old URL after a failed save", async () => {
