@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     }
    const updatedWorkspace = await prisma.$transaction(async (tx) => {
   // Lock this username until the transaction completes.
-  await tx.$queryRaw`
+  await tx.$executeRaw`
     SELECT pg_advisory_xact_lock(hashtextextended(${username}, 0))
   `;
 
