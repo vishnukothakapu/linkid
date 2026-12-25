@@ -335,11 +335,24 @@ npx prisma migrate reset
 
 ## 🧪 Testing
 
-> Tests are coming soon! Track the issue: [#XX — Add test suite]
+### Prerequisites
 
-For now, **manual testing** is expected for all PRs:
+- **Node.js `>=20.9.0`** with dependencies installed (`npm install`).
+- No running PostgreSQL instance is required to run the unit or UI test suites (`npm test` automatically runs `scripts/pretest-prisma-generate.mjs` to generate the Prisma client with a placeholder connection string when `DATABASE_URL`/`DIRECT_URL` are unset).
 
-- Test on both **desktop and mobile** viewport
+### Automated Test Commands
+
+| Command | Underlying Script | Purpose & When to Use |
+|---|---|---|
+| `npm test` | `tsx --test --experimental-test-module-mocks` | Runs Node/TypeScript unit and API route tests (`*.test.ts`). Run before opening or updating any PR. |
+| `npm run test:ui` | `jest` | Runs React component and UI tests (`*.test.tsx` / `__tests__/**/*.test.*`) in a `jsdom` environment. Run when modifying UI components or dashboard/profile pages. |
+| `npm run test:ui:watch` | `jest --watch` | Runs Jest UI tests in interactive watch mode, re-running affected tests automatically as you edit files. |
+
+### Manual Testing
+
+In addition to automated tests, verify UI and flow changes manually when applicable:
+
+- Test on both **desktop and mobile** viewports
 - Test in both **light and dark mode**
 - Test with an **authenticated** and **unauthenticated** user where relevant
 - Test edge cases (empty states, long usernames, invalid URLs)
