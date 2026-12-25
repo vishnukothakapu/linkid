@@ -1,0 +1,106 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import toast from "react-hot-toast";
+import { ResumeCard } from "./ResumeCard";
+
+jest.mock("../../lib/csrfClient", () => ({ getCsrfToken: jest.fn().mockResolvedValue("token") }));
+jest.mock("react-hot-toast", () => ({ __esModule: true, default: { success: jest.fn(), error: jest.fn() } }));
+
+const SAVED_URL = "https://example.com/resume.pdf";
+const NEW_URL = "https://example.com/new-resume.pdf";
+const originalFetch = global.fetch;
+
+afterEach(() => {
+    global.fetch = originalFetch;
+    jest.clearAllMocks();
+});
+
+function renderCard(initialResumeUrl: string | null) {
+    render(<ResumeCard initialResumeUrl={initialResumeUrl} initialDownloadCount={0} />);
+}
+
+function queryPreview() {
+    return screen.queryByRole("link", { name: "Preview Resume" });
+}
+
+function typeUrl(url: string) {
+    fireEvent.change(screen.getByRole("textbox", { name: "Resume URL" }), { target: { value: url } });
+}
+
+function mockResponse(ok: boolean) {
+    global.fetch = jest.fn().mockResolvedValue({ ok, json: async () => ({}) });
+}
+
+describe("ResumeCard preview link", () => {
+    it("opens the saved URL in a new tab", () => {
+        renderCard(SAVED_URL);
+
+        expect(queryPreview()).toHaveAttribute("href", SAVED_URL);
+        expect(queryPreview()).toHaveAttribute("target", "_blank");
+        expect(queryPreview()).toHaveAttribute("rel", "noopener noreferrer");
+    });
+
+    it("is absent when nothing is saved", () => {
+        renderCard(null);
+
+        expect(queryPreview()).not.toBeInTheDocument();
+    });
+
+    it.each(["javascript:alert(1)", "example.com/resume.pdf", "ftp://example.com/resume.pdf"])(
+        "is absent for the saved value %s",
+        (url) => {
+            renderCard(url);
+
+            expect(screen.getByText(/Current Resume/)).toBeInTheDocument();
+            expect(queryPreview()).not.toBeInTheDocument();
+        }
+    );
+
+    it("keeps the saved URL while the input is edited", () => {
+        renderCard(SAVED_URL);
+
+        typeUrl(NEW_URL);
+
+        expect(queryPreview()).toHaveAttribute("href", SAVED_URL);
+    });
+
+    it("is absent for an unsaved URL", () => {
+        renderCard(null);
+
+        typeUrl(NEW_URL);
+
+        expect(queryPreview()).not.toBeInTheDocument();
+    });
+
+    it("uses the new URL after a successful save", async () => {
+        mockResponse(true);
+        renderCard(SAVED_URL);
+
+        typeUrl(NEW_URL);
+        fireEvent.click(screen.getByRole("button", { name: "Save Resume URL" }));
+
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        expect(queryPreview()).toHaveAttribute("href", NEW_URL);
+    });
+
+    it("keeps the old URL after a failed save", async () => {
+        mockResponse(false);
+        renderCard(SAVED_URL);
+
+        typeUrl(NEW_URL);
+        fireEvent.click(screen.getByRole("button", { name: "Save Resume URL" }));
+
+        await waitFor(() => expect(toast.error).toHaveBeenCalled());
+        expect(queryPreview()).toHaveAttribute("href", SAVED_URL);
+    });
+
+    it("disappears after the resume is removed", async () => {
+        mockResponse(true);
+        renderCard(SAVED_URL);
+        expect(queryPreview()).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Remove Resume" }));
+
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        expect(queryPreview()).not.toBeInTheDocument();
+    });
+});
