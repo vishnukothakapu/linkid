@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { validateUsername } from "@/lib/validations/username";
 import { resolveActiveWorkspace } from "@/lib/workspace";
+import { lockProfileUsername, lockProfileWorkspace } from "@/lib/profileWorkflow";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 
 import { getServerSession } from "next-auth";
@@ -27,12 +28,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const workspace = await resolveActiveWorkspace(session.user.id);
+    const body = await req.json();
+    const bodyWorkspaceId =
+      typeof body?.workspaceId === "string" ? body.workspaceId : undefined;
+    const preferredWorkspaceId =
+      req.headers.get("x-workspace-id") ||
+      req.cookies.get("activeWorkspaceId")?.value ||
+      req.cookies.get("workspaceId")?.value ||
+      bodyWorkspaceId;
+
+    const workspace = await resolveActiveWorkspace(session.user.id, preferredWorkspaceId);
     if (!workspace) {
       return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
     }
 
-    const body = await req.json();
     let { username } = body;
     username = username?.toLowerCase();
 
@@ -41,38 +50,50 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
-    if (workspace.username === username) {
-      return NextResponse.json({ success: true, workspace: { id: workspace.id, username } }, { status: 200 });
-    }
-   const updatedWorkspace = await prisma.$transaction(async (tx) => {
-  // Lock this username until the transaction completes.
-  await tx.$queryRaw`
-    SELECT pg_advisory_xact_lock(hashtextextended(${username}, 0))
-  `;
+    const updatedWorkspace = await prisma.$transaction(async (tx) => {
+      // Lock the workspace first (matching lib/profileWorkflow.ts lock order)
+      // so concurrent claims for the same workspace serialize cleanly.
+      await lockProfileWorkspace(tx, workspace.id);
 
-  const [existingWorkspace, existingAlias] = await Promise.all([
-    tx.workspace.findUnique({ where: { username } }),
-    tx.workspaceAlias.findUnique({ where: { username } }),
-  ]);
+      const currentWorkspace = await tx.workspace.findUnique({
+        where: { id: workspace.id },
+        select: { id: true, username: true },
+      });
 
-  if (existingWorkspace || existingAlias) {
-    throw new Error("Username already taken");
-  }
+      if (!currentWorkspace) {
+        throw new Error("Workspace not found");
+      }
 
-  if (workspace.username) {
-    await tx.workspaceAlias.upsert({
-      where: { username: workspace.username },
-      update: { workspaceId: workspace.id },
-      create: { username: workspace.username, workspaceId: workspace.id },
+      if (currentWorkspace.username === username) {
+        return currentWorkspace;
+      }
+
+      // Lock this username until the transaction completes.
+      await lockProfileUsername(tx, username);
+
+      const [existingWorkspace, existingAlias] = await Promise.all([
+        tx.workspace.findUnique({ where: { username } }),
+        tx.workspaceAlias.findUnique({ where: { username } }),
+      ]);
+
+      if (existingWorkspace || existingAlias) {
+        throw new Error("Username already taken");
+      }
+
+      if (currentWorkspace.username) {
+        await tx.workspaceAlias.upsert({
+          where: { username: currentWorkspace.username },
+          update: { workspaceId: currentWorkspace.id },
+          create: { username: currentWorkspace.username, workspaceId: currentWorkspace.id },
+        });
+      }
+
+      return tx.workspace.update({
+        where: { id: currentWorkspace.id },
+        data: { username },
+        select: { id: true, username: true },
+      });
     });
-  }
-
-  return tx.workspace.update({
-    where: { id: workspace.id },
-    data: { username },
-    select: { id: true, username: true },
-  });
-});
 
     // Claiming a username publishes the profile — eagerly purge and repopulate the
     // Redis payload and refresh the sitemap-backed Next data cache. Clear any stale index.
@@ -84,6 +105,13 @@ export async function POST(req: NextRequest) {
 
     } catch (error: unknown) {
     const err = error as { code?: string; message?: string; meta?: { target?: string[] } };
+
+    if (err.message === "Workspace not found") {
+      return NextResponse.json(
+        { error: "Workspace not found" },
+        { status: 404 }
+      );
+    }
 
     if (
       err.message === "Username already taken" ||

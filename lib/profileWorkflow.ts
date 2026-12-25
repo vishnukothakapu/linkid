@@ -13,7 +13,7 @@ type TransactionClient = Prisma.TransactionClient;
  * Serialize username claims across profile write operations.
  * The lock is held until the surrounding transaction commits or rolls back.
  */
-async function lockProfileUsername(
+export async function lockProfileUsername(
   tx: TransactionClient,
   username: string
 ): Promise<void> {
@@ -25,7 +25,7 @@ async function lockProfileUsername(
 /**
  * Serialize profile operations within a workspace.
  */
-async function lockProfileWorkspace(
+export async function lockProfileWorkspace(
   tx: TransactionClient,
   workspaceId: string
 ): Promise<void> {
