@@ -11,9 +11,9 @@ const reply = (status: number, body: unknown): Reply => async () => ({
     status,
     json: async () => body,
 });
-const htmlReply: Reply = async () => ({
+const htmlReply = (status: number): Reply => async () => ({
     ok: false,
-    status: 502,
+    status,
     json: async () => JSON.parse("<html>Bad gateway</html>"),
 });
 const offline: Reply = async () => {
@@ -107,7 +107,8 @@ describe("EditProfileCard save", () => {
         ["the CSRF token request fails", [reply(500, {})], FALLBACK],
         ["the network fails", [token("first"), offline], FALLBACK],
         ["the server returns 500", [token("first"), reply(500, { error: "Internal server error" })], FALLBACK],
-        ["the error response is not JSON", [token("first"), htmlReply], FALLBACK],
+        ["a 502 is not JSON", [token("first"), htmlReply(502)], FALLBACK],
+        ["a 409 is not JSON", [token("first"), htmlReply(409)], FALLBACK],
         ["the bio is rejected", [token("first"), reply(400, { error: "Bio cannot exceed 160 characters." })], "Bio cannot exceed 160 characters."],
         ["the username is taken", [token("first"), reply(409, { error: "Username already taken" })], "Username already taken"],
         ["a 409 has no error text", [token("first"), reply(409, { error: "" })], FALLBACK],
@@ -156,6 +157,36 @@ describe("EditProfileCard save", () => {
 
         expect(requestedUrls()).toEqual(["/api/csrf", "/api/profile/update", "/api/csrf", "/api/profile/update"]);
         expect(fetchMock.mock.calls[3][1].headers["x-csrf-token"]).toBe("fresh");
+    });
+
+    it("keeps the CSRF token when a 403 is about workspace access", async () => {
+        const forbidden = reply(403, { error: "Forbidden: Access denied to requested workspace" });
+        respondWith(token("valid"), forbidden, forbidden);
+        renderAndEdit();
+        fireEvent.click(saveButton());
+        expect((await screen.findByRole("alert")).textContent).toBe(FALLBACK);
+
+        fireEvent.click(saveButton());
+        await screen.findByRole("alert");
+
+        expect(requestedUrls()).toEqual(["/api/csrf", "/api/profile/update", "/api/profile/update"]);
+    });
+
+    it("locks the fields while saving and unlocks them after a failure", async () => {
+        let failSave: (error: Error) => void = () => {};
+        respondWith(token("first"), () => new Promise((_resolve, reject) => {
+            failSave = reject;
+        }));
+        renderAndEdit();
+        const fields = [nameInput(), screen.getByDisplayValue("ada"), bioInput()];
+        fields.forEach((field) => expect(field).not.toHaveAttribute("readonly"));
+
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+        fields.forEach((field) => expect(field).toHaveAttribute("readonly"));
+
+        await act(async () => failSave(new TypeError("Failed to fetch")));
+        fields.forEach((field) => expect(field).not.toHaveAttribute("readonly"));
     });
 
     it("shows validation errors without a browser alert or a request", () => {

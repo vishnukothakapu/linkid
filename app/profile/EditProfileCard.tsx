@@ -141,12 +141,14 @@ export default function EditProfileCard({
                 return;
             }
 
-            // The token cached for this page can outlive its cookie, or another tab can replace the cookie.
-            if (res.status === 403) clearCsrfToken();
+            const data: { error?: unknown } = await res.json();
 
-            if (res.status === 400 || res.status === 409) {
-                const data: { error?: unknown } = await res.json();
-                if (typeof data.error === "string" && data.error) message = data.error;
+            // The cached token can outlive its cookie. A 403 for workspace access must not replace a valid
+            // token, because the cookie is shared with other tabs.
+            if (res.status === 403 && data.error === "Invalid CSRF token") clearCsrfToken();
+
+            if ((res.status === 400 || res.status === 409) && typeof data.error === "string" && data.error) {
+                message = data.error;
             }
             setSaveError(message);
         } catch {
@@ -175,6 +177,7 @@ export default function EditProfileCard({
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Your name"
+                        readOnly={loading}
                     />
                 </div>
 
@@ -191,6 +194,7 @@ export default function EditProfileCard({
                             className="border-0 focus-visible:ring-0"
                             value={username}
                             onChange={(e) => checkUsername(e.target.value)}
+                            readOnly={loading}
                         />
                     </div>
 
@@ -235,6 +239,7 @@ export default function EditProfileCard({
                             }
                         }}
                         placeholder="Tell something about yourself..."
+                        readOnly={loading}
                         aria-describedby="bio-character-count"
                     />
                     <p
