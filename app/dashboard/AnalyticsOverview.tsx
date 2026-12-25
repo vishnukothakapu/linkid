@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronDown, Download } from "lucide-react";
+import { AlertCircle, ChevronDown, Download, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -175,20 +176,64 @@ export function AnalyticsOverview() {
     const [days, setDays] = useState<"7" | "30" | "90" | "all">("30");
     const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [retryCount, setRetryCount] = useState(0);
 
     useEffect(() => {
         let cancelled = false;
+        const controller = new AbortController();
+
         setLoading(true);
+        setError(null);
+        setSummary(null);
 
         async function loadSummary() {
             try {
-                const response = await fetch(`/api/analytics/summary?days=${days}`);
-                if (!response.ok) return;
+                const response = await fetch(`/api/analytics/summary?days=${days}`, {
+                    signal: controller.signal,
+                });
+
+                if (!response.ok) {
+                    let message = `Failed to load analytics (HTTP ${response.status}).`;
+                    try {
+                        const errBody = (await response.json()) as { error?: unknown };
+                        if (typeof errBody?.error === "string" && errBody.error.trim()) {
+                            message = errBody.error;
+                        }
+                    } catch {
+                        // Ignore non-JSON error bodies and keep status fallback message.
+                    }
+                    throw new Error(message);
+                }
 
                 const payload = (await response.json()) as { summary?: AnalyticsSummary };
-                if (!cancelled && payload.summary) {
+                if (
+                    !payload ||
+                    typeof payload !== "object" ||
+                    !payload.summary ||
+                    typeof payload.summary.totals?.totalClicks !== "number"
+                ) {
+                    throw new Error("Received invalid analytics data.");
+                }
+
+                if (!cancelled) {
                     setSummary(payload.summary);
                 }
+            } catch (err) {
+                if (
+                    cancelled ||
+                    controller.signal.aborted ||
+                    (err instanceof Error && err.name === "AbortError")
+                ) {
+                    return;
+                }
+
+                setSummary(null);
+                setError(
+                    err instanceof Error && err.message
+                        ? err.message
+                        : "Unable to load analytics. Please try again."
+                );
             } finally {
                 if (!cancelled) {
                     setLoading(false);
@@ -200,8 +245,9 @@ export function AnalyticsOverview() {
 
         return () => {
             cancelled = true;
+            controller.abort();
         };
-    }, [days]);
+    }, [days, retryCount]);
 
     const downloadExport = async (url: string, filename: string) => {
         const res = await fetch(url);
@@ -329,7 +375,7 @@ export function AnalyticsOverview() {
                             <SelectItem value="all">All time</SelectItem>
                         </SelectContent>
                     </Select>
-                    {!loading && summary && (
+                    {!loading && !error && summary && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="outline" size="sm" className="gap-1">
@@ -354,6 +400,26 @@ export function AnalyticsOverview() {
                 </div>
             </div>
 
+            {error ? (
+                <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Failed to load analytics</AlertTitle>
+                    <AlertDescription className="gap-3">
+                        <p>{error}</p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setRetryCount((count) => count + 1)}
+                            className="gap-1.5"
+                        >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            Retry
+                        </Button>
+                    </AlertDescription>
+                </Alert>
+            ) : (
+                <>
             <div className="grid gap-4 md:grid-cols-4">
                 {cards.map((card) => {
                     const trend = loading ? null : formatTrend(card.change);
@@ -700,6 +766,8 @@ export function AnalyticsOverview() {
                     )}
                 </CardContent>
             </Card>
+                </>
+            )}
         </div>
     );
 }
