@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getCsrfToken } from "@/lib/csrfClient";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { clearCsrfToken, getCsrfToken } from "@/lib/csrfClient";
 import { Check, X } from "lucide-react";
 
 const USERNAME_REGEX = /^[a-zA-Z0-9-]+$/;
@@ -38,6 +39,7 @@ export default function EditProfileCard({
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [checking, setChecking] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
 
     const bioCharacterCount = getBioCharacterCount(bio);
 
@@ -111,32 +113,47 @@ export default function EditProfileCard({
 
     async function saveChanges() {
         const err = validate();
-        if (err) { alert(err); return; }
+        setSaveError(err);
+        if (err) return;
         setLoading(true);
-        const csrfToken = await getCsrfToken();
+        let message = "Couldn't save your draft. Please try again.";
 
-        const res = await fetch("/api/profile/update", {
-            method: "PATCH",
-            headers: {
-                "Content-Type": "application/json",
-                "x-csrf-token": csrfToken,
-                ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
-            },
-            body: JSON.stringify({
-                name: name.trim(),
-                username: username.trim(),
-                bio: bio.trim(),
-            }),
-        });
+        try {
+            const csrfToken = await getCsrfToken();
 
-        setLoading(false);
+            const res = await fetch("/api/profile/update", {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-csrf-token": csrfToken,
+                    ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
+                },
+                body: JSON.stringify({
+                    name: name.trim(),
+                    username: username.trim(),
+                    bio: bio.trim(),
+                }),
+            });
 
-        if (!res.ok) {
-            alert("Failed to save draft");
-            return;
+            if (res.ok) {
+                if (onSuccess) onSuccess();
+                window.location.reload();
+                return;
+            }
+
+            // The token cached for this page can outlive its cookie, or another tab can replace the cookie.
+            if (res.status === 403) clearCsrfToken();
+
+            if (res.status === 400 || res.status === 409) {
+                const data: { error?: unknown } = await res.json();
+                if (typeof data.error === "string" && data.error) message = data.error;
+            }
+            setSaveError(message);
+        } catch {
+            setSaveError(message);
+        } finally {
+            setLoading(false);
         }
-        if (onSuccess) onSuccess();
-        window.location.reload();
     }
 
     const isDirty =
@@ -150,7 +167,7 @@ export default function EditProfileCard({
                 <CardTitle>Edit Profile</CardTitle>
             </CardHeader>
 
-            <CardContent className="space-y-5">
+            <CardContent className="space-y-5" onChange={() => setSaveError(null)}>
                 {/* NAME */}
                 <div className="space-y-1">
                     <Label>Name</Label>
@@ -232,6 +249,12 @@ export default function EditProfileCard({
                         {bioCharacterCount}/160 characters
                     </p>
                 </div>
+
+                {saveError && (
+                    <Alert variant="destructive">
+                        <AlertDescription>{saveError}</AlertDescription>
+                    </Alert>
+                )}
 
                 <Button
                     onClick={saveChanges}
