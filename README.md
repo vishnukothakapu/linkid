@@ -135,6 +135,8 @@ GITHUB_CLIENT_SECRET="your-github-client-secret"
 ```
 
 > **Tip:** Generate `NEXTAUTH_SECRET` with `openssl rand -base64 32`
+>
+> For a full reference of all environment variables (including optional services), see [docs/environment-variables.md](./docs/environment-variables.md).
 
 ### 3. Set Up the Database
 
