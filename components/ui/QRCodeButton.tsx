@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -87,7 +88,7 @@ async function buildCompositeQR(qrDataUrl: string, avatarSrc: string | undefined
   });
 }
 
-export default function QRCodeButton({ qrCode, avatarUrl, username = "User", linkidUsername = "profile" }: QRCodeButtonProps) {
+export default function QRCodeButton({ qrCode, avatarUrl, username = "User", linkidUsername }: QRCodeButtonProps) {
   const [open, setOpen] = useState(false);
   const [compositeQR, setCompositeQR] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
@@ -115,7 +116,7 @@ export default function QRCodeButton({ qrCode, avatarUrl, username = "User", lin
     if (!src) return;
     const link = document.createElement("a");
     link.href = src;
-    link.download = `linkid-qr-${linkidUsername}.png`;
+    link.download = `linkid-qr-${linkidUsername ?? "profile"}.png`;
     link.click();
   };
 
@@ -141,11 +142,12 @@ export default function QRCodeButton({ qrCode, avatarUrl, username = "User", lin
               )}
               {displayQR ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={displayQR} alt="QR Code with profile picture" width={208} height={208} className="h-full w-full object-contain" />
+                <img src={displayQR} alt={linkidUsername ? `QR code for @${linkidUsername}` : "QR Code with profile picture"} width={208} height={208} className="h-full w-full object-contain" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">QR code unavailable</div>
               )}
             </div>
+            {linkidUsername && <DialogDescription className="text-center wrap-anywhere">@{linkidUsername}</DialogDescription>}
             {status === "error" && <p className="text-center text-xs text-destructive">Could not compose QR — plain version will download.</p>}
             <div className="flex w-full gap-2">
               <Button variant="outline" size="icon" onClick={generate} title="Regenerate" disabled={status === "loading"} className="shrink-0">
