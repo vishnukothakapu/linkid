@@ -120,7 +120,9 @@ Edit `.env` with your values:
 
 ```env
 # Database
-DATABASE_URL="postgresql://user:password@localhost:5432/linkid"
+# Add ?sslmode=disable for local Postgres (including the Docker setup below),
+# which has SSL disabled. Remote databases keep SSL by default.
+DATABASE_URL="postgresql://postgres:password@localhost:5432/linkid?sslmode=disable"
 
 # NextAuth
 NEXTAUTH_SECRET="your-secret-here"          # openssl rand -base64 32
