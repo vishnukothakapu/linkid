@@ -30,12 +30,13 @@ export default function EditProfileModal({
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button
-                    size="icon"
-                    variant="ghost"
-                    className="ml-auto"
+                    size="sm"
+                    variant="outline"
+                    className="absolute right-4 top-4 sm:static sm:ml-auto sm:shrink-0"
                     aria-label="Edit profile"
                 >
-                    <Pencil className="h-4 w-4" />
+                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                    Edit profile
                 </Button>
             </DialogTrigger>
 
