@@ -70,7 +70,8 @@ PrismaClientInitializationError
 Verify your `.env` contains a valid PostgreSQL connection:
 
 ```env
-DATABASE_URL="postgresql://user:password@localhost:5432/linkid"
+# Use ?sslmode=disable for local Postgres (SSL disabled), e.g. the Docker setup.
+DATABASE_URL="postgresql://postgres:password@localhost:5432/linkid?sslmode=disable"
 ```
 
 Check PostgreSQL is running.

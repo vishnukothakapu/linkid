@@ -11,13 +11,14 @@ export default function LockedLinkView({ linkId }: { linkId: string }) {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
-    async function onSubmit(e: React.FormEvent) {
-        e.preventDefault();
-        setLoading(true);
-        setError("");
+async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
 
+    try {
         const res = await verifyPinAction(linkId, pin);
-        
+
         if (res.error) {
             setError(res.error);
             setLoading(false);
@@ -30,9 +31,15 @@ export default function LockedLinkView({ linkId }: { linkId: string }) {
             } else {
                 window.location.replace(res.webUrl);
             }
+        } else {
+            setError("Unable to unlock the link.");
+            setLoading(false);
         }
+    } catch {
+        setError("Something went wrong. Please try again.");
+        setLoading(false);
     }
-
+}
     return (
         <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 font-sans text-foreground">
             <div className="max-w-md w-full space-y-8 p-8 bg-card rounded-2xl shadow-sm border text-center">
