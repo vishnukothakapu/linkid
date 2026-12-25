@@ -2,11 +2,9 @@ import "server-only";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import pg from "pg";
+import { resolvePgPoolConfig } from "./dbSsl";
 
-const pool = new pg.Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false },
-});
+const pool = new pg.Pool(resolvePgPoolConfig(process.env.DATABASE_URL));
 
 const adapter = new PrismaPg(pool);
 
@@ -26,5 +24,3 @@ if (process.env.NODE_ENV !== "production") {
 
 export default prisma;
 export { prisma };
-
-
