@@ -28,20 +28,23 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const preferredWorkspaceId =
+    const explicitWorkspaceId =
       req.headers.get("x-workspace-id")?.trim() ||
       req.nextUrl?.searchParams?.get("workspaceId")?.trim() ||
       (typeof body?.workspaceId === "string" ? body.workspaceId.trim() : "") ||
+      undefined;
+    const cookieWorkspaceId =
       req.cookies?.get?.("activeWorkspaceId")?.value?.trim() ||
       req.cookies?.get?.("workspaceId")?.value?.trim() ||
       undefined;
+    const preferredWorkspaceId = explicitWorkspaceId || cookieWorkspaceId;
 
     const workspace = await resolveActiveWorkspace(session.user.id, preferredWorkspaceId);
     if (!workspace) {
       return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
     }
 
-    if (preferredWorkspaceId && workspace.id !== preferredWorkspaceId) {
+    if (explicitWorkspaceId && workspace.id !== explicitWorkspaceId) {
       return NextResponse.json(
         { error: "Forbidden: Access denied to requested workspace" },
         { status: 403 }
