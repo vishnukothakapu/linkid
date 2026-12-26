@@ -9,7 +9,7 @@ import { LinksSection } from "./LinksSection";
 import type { Link as ProfileLink } from "@/app/[username]/types/type";
 import { LinkIdCard } from "./LinkIdCard";
 import { AnalyticsOverview } from "./AnalyticsOverview";
-import { VersionHistory } from "@/components/dashboard/VersionHistory";
+import { RESTORE_SUCCESS_KEY, VersionHistory } from "@/components/dashboard/VersionHistory";
 import { AppearanceSection } from "./AppearanceSection";
 import { SeoSection } from "./SeoSection";
 import { LayoutStyle } from "@/app/[username]/types/type";
@@ -78,6 +78,13 @@ export default function DashboardClient({
         setLinkSnapshot(previous => previous.workspaceId !== workspaceId || initialLinkRevision >= previous.revision
             ? { links: initialLinks, revision: initialLinkRevision, workspaceId } : previous);
     }, [initialLinks, initialLinkRevision, workspaceId]);
+
+    useEffect(() => {
+        if (!sessionStorage.getItem(RESTORE_SUCCESS_KEY)) return;
+        // Cleared first so the message shows once, not again on a StrictMode rerun or a manual refresh.
+        sessionStorage.removeItem(RESTORE_SUCCESS_KEY);
+        toast.success("Profile restored successfully!");
+    }, []);
 
     useEffect(() => {
         if (!userId) return;
