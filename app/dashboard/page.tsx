@@ -40,7 +40,7 @@ export default async function DashboardPage() {
 
     if (!workspace) redirect("/login");
 
-    if (!workspace.username) return <CreateLinkId />;
+    if (!workspace.username) return <CreateLinkId workspaceId={workspace.id} />;
 
     const nestedLinks = nestLinks(workspace.links);
     const ownerImage = workspace.members[0]?.user.image ?? null;

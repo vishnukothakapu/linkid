@@ -12,7 +12,7 @@ import { validateUsername } from "@/lib/validations/username";
 import toast, { Toaster } from "react-hot-toast";
 
 
-export default function CreateLinkId() {
+export default function CreateLinkId({ workspaceId }: { workspaceId?: string }) {
     const [username, setUsername] = useState("");
     const [available, setAvailable] = useState<null | boolean>(null);
     const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -95,6 +95,7 @@ export default function CreateLinkId() {
                 headers: {
                     "Content-Type": "application/json",
                     "x-csrf-token": csrfToken,
+                    ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
                 },
                 body: JSON.stringify({ username }),
             });
