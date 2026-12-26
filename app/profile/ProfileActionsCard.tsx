@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { KeyRound, Link2, LogOut, Copy, Check, Download, FileText } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -31,6 +32,7 @@ interface ProfileActionsCardProps {
 }
 
 export function ProfileActionsCard({ hasPassword, profileDraft, workspaceId }: ProfileActionsCardProps) {
+    const router = useRouter();
     const [generateOpen, setGenerateOpen] = useState(false);
     const [mergeOpen, setMergeOpen] = useState(false);
     const [publishOpen, setPublishOpen] = useState(false);
@@ -105,6 +107,8 @@ export function ProfileActionsCard({ hasPassword, profileDraft, workspaceId }: P
             setMergeSummary(data ?? { success: true });
             toast.success("Accounts merged successfully");
             setMergeOpen(false);
+        } catch {
+            toast.error("Unable to complete merge");
         } finally {
             setLoading(false);
         }
@@ -133,7 +137,10 @@ export function ProfileActionsCard({ hasPassword, profileDraft, workspaceId }: P
 
             toast.success("Profile published successfully!");
             setPublishOpen(false);
-            window.location.reload();
+            // A full page reload would remove the message before it can be read.
+            router.refresh();
+        } catch {
+            toast.error("Unable to publish profile");
         } finally {
             setLoading(false);
         }
@@ -163,6 +170,8 @@ export function ProfileActionsCard({ hasPassword, profileDraft, workspaceId }: P
             setPreviewUrl(data.previewUrl);
             setPreviewExpiresAt(data.expiresAt);
             toast.success("Preview link generated");
+        } catch {
+            toast.error("Unable to generate preview link");
         } finally {
             setLoading(false);
         }
@@ -170,8 +179,12 @@ export function ProfileActionsCard({ hasPassword, profileDraft, workspaceId }: P
 
     async function copyPreviewUrl() {
         if (!previewUrl) return;
-        await navigator.clipboard.writeText(previewUrl);
-        toast.success("Preview URL copied");
+        try {
+            await navigator.clipboard.writeText(previewUrl);
+            toast.success("Preview URL copied");
+        } catch {
+            toast.error("Unable to copy preview URL");
+        }
     }
 
     async function copyCode() {

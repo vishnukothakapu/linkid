@@ -117,9 +117,9 @@ export function ThemeBuilderCard({
 
   const saveTheme = async () => {
     setLoading(true);
-    const csrfToken = await getCsrfToken();
 
     try {
+      const csrfToken = await getCsrfToken();
       const res = await fetch("/api/profile/update", {
         method: "PATCH",
         headers: {

@@ -67,7 +67,10 @@ export default async function ProfilePage() {
     return (
         <>
             <DashboardNavbar />
-            <Toaster position="bottom-center" />
+            {/* An open dialog hides everything outside it from screen readers, except aria-live elements. */}
+            <div aria-live="off">
+                <Toaster position="bottom-center" />
+            </div>
 
             <main className="mx-auto max-w-4xl px-6 py-10 space-y-8">
                 <ProfileHeaderCard
