@@ -13,7 +13,7 @@ import type { Link as ProfileLink } from "@/app/[username]/types/type";
 import React from "react";
 
 // dnd-kit
-import { DndContext, DragEndEvent, DragOverEvent, DraggableAttributes, DragOverlay, DragStartEvent, pointerWithin } from "@dnd-kit/core";
+import { CollisionDetection, DndContext, DragEndEvent, DragOverEvent, DraggableAttributes, DragOverlay, DragStartEvent, pointerWithin, useDroppable } from "@dnd-kit/core";
 import type { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 import {
     SortableContext,
@@ -116,6 +116,22 @@ function SortableGroupWrapper({
                   })
                 : children}
         </div>
+    );
+}
+
+const TOP_LEVEL_END_ID = "top-level-end";
+
+/** Lets a link leave its group even when there is no link outside to drop it next to. */
+function TopLevelEndDropZone() {
+    const { setNodeRef, isOver } = useDroppable({ id: TOP_LEVEL_END_ID });
+
+    return (
+        <p
+            ref={setNodeRef}
+            className={`rounded-xl border border-dashed p-3 text-center text-xs italic text-muted-foreground ${isOver ? "border-primary bg-primary/5" : ""}`}
+        >
+            Drop here to keep the link outside groups
+        </p>
     );
 }
 
@@ -264,8 +280,26 @@ export function LinksSection({
         debouncedSave();
     }, [debouncedSave, onReorder, updateLocalLinks]);
 
+    const dragStartOrderRef = React.useRef<string | null>(null);
+
+    // For links the whole group is one drop target. If the group's own sortable item also
+    // reacted to links, it would slide away to swap places with the link being dropped on it.
+    const detectCollisions = React.useCallback<CollisionDetection>((args) => {
+        const current = localLinksRef.current;
+        const find = (id: string | number) => findLinkById(current, String(id));
+        const hits = pointerWithin(args);
+
+        if (find(args.active.id)?.link.isGroup) {
+            return hits.filter(({ id }) => find(id)?.parentId === null);
+        }
+        const targets = hits.filter(({ id }) => !find(id)?.link.isGroup);
+        const linkTargets = targets.filter(({ id }) => find(id));
+        return linkTargets.length > 0 ? linkTargets : targets;
+    }, []);
+
     const handleDragStart = React.useCallback((event: DragStartEvent) => {
         if (searchQuery.trim()) return;
+        dragStartOrderRef.current = JSON.stringify(buildReorderPayload(localLinksRef.current));
         setActiveId(String(event.active.id));
     }, [searchQuery]);
 
@@ -299,7 +333,7 @@ export function LinksSection({
             if (activeFound.parentId === null) {
                 const idx = newLinks.findIndex(l => l.id === activeIdStr);
                 if (idx !== -1) {
-                    movingLink = newLinks[idx];
+                    movingLink = { ...newLinks[idx] };
                     newLinks.splice(idx, 1);
                 }
             } else {
@@ -352,53 +386,44 @@ export function LinksSection({
         }
     }, [localLinks, updateLocalLinks, searchQuery]);
 
+    const handleDragCancel = React.useCallback(() => {
+        setActiveId(null);
+        updateLocalLinks(links);
+    }, [links, updateLocalLinks]);
+
     const handleDragEnd = React.useCallback(
         (event: DragEndEvent) => {
             setActiveId(null);
             if (searchQuery.trim()) return;
-            const { active, over } = event;
-            if (!over || active.id === over.id) return;
 
-            const activeIdStr = String(active.id);
-            const overIdStr = String(over.id);
+            const activeIdStr = String(event.active.id);
+            const overIdStr = event.over ? String(event.over.id) : null;
+            const activeFound = findLinkById(localLinks, activeIdStr);
+            const overFound = overIdStr ? findLinkById(localLinks, overIdStr) : null;
+            if (!activeFound) return;
 
-            // If dropping over a group drop zone, the move was handled in handleDragOver
-            if (overIdStr.startsWith("group-drop-")) {
-                triggerReorder(localLinks);
-                return;
+            const moveToOver = (items: ProfileLink[]) => arrayMove(
+                items,
+                items.findIndex((item) => item.id === activeIdStr),
+                items.findIndex((item) => item.id === overIdStr),
+            );
+
+            // Moves into and out of groups were already applied by handleDragOver.
+            let newList = localLinks;
+            if (overFound && overFound.parentId === activeFound.parentId) {
+                newList = activeFound.parentId === null
+                    ? moveToOver(localLinks)
+                    : localLinks.map((item) => item.id === activeFound.parentId && item.children
+                        ? { ...item, children: moveToOver(item.children) }
+                        : item);
+            } else if (overIdStr === TOP_LEVEL_END_ID && activeFound.parentId === null) {
+                newList = [...localLinks.filter((item) => item.id !== activeIdStr), activeFound.link];
             }
 
-            // Check if both items are at the same level
-            const activeFound = findLinkById(localLinks, activeIdStr);
-            const overFound = findLinkById(localLinks, overIdStr);
-            if (!activeFound || !overFound) return;
-
-            if (activeFound.parentId === overFound.parentId) {
-                // Same level reorder
-                if (activeFound.parentId === null) {
-                    // Top level
-                    const oldIndex = localLinks.findIndex(l => l.id === activeIdStr);
-                    const newIndex = localLinks.findIndex(l => l.id === overIdStr);
-                    if (oldIndex === -1 || newIndex === -1) return;
-                    const newList = arrayMove(localLinks, oldIndex, newIndex);
-                    triggerReorder(newList);
-                } else {
-                    // Within a group
-                    const newList = localLinks.map(item => {
-                        if (item.id === activeFound.parentId && item.children) {
-                            const oldIndex = item.children.findIndex(c => c.id === activeIdStr);
-                            const newIndex = item.children.findIndex(c => c.id === overIdStr);
-                            if (oldIndex === -1 || newIndex === -1) return item;
-                            return { ...item, children: arrayMove(item.children, oldIndex, newIndex) };
-                        }
-                        return item;
-                    });
-                    triggerReorder(newList);
-                }
-            } else {
-                // Moving between levels — link is being moved out of a group to top level
-                // or between groups. The drag-over handler already handled this.
-                triggerReorder(localLinks);
+            // Compare with the order at the start of the drag. A link that just moved into a group
+            // sits under the pointer, so "dropped on itself" does not mean that nothing changed.
+            if (JSON.stringify(buildReorderPayload(newList)) !== dragStartOrderRef.current) {
+                triggerReorder(newList);
             }
         },
         [localLinks, triggerReorder, searchQuery]
@@ -410,6 +435,7 @@ export function LinksSection({
 
     // Reordering is paused while filtered so hidden links cannot be accidentally moved.
     const topLevelIds = displayedLinks.map(l => l.id);
+    const isDraggingLink = activeId !== null && findLinkById(localLinks, activeId)?.link.isGroup === false;
 
     return (
         <Card>
@@ -470,7 +496,8 @@ export function LinksSection({
                     onDragStart={handleDragStart}
                     onDragOver={handleDragOver}
                     onDragEnd={handleDragEnd}
-                    collisionDetection={pointerWithin}
+                    onDragCancel={handleDragCancel}
+                    collisionDetection={detectCollisions}
                 >
                     <SortableContext items={topLevelIds} strategy={verticalListSortingStrategy}>
                         <div className="space-y-4">
@@ -504,6 +531,7 @@ export function LinksSection({
                                     </SortableLinkWrapper>
                                 );
                             })}
+                            {isDraggingLink && !normalizedQuery && localLinks.some((item) => item.isGroup) && <TopLevelEndDropZone />}
                         </div>
                     </SortableContext>
 
