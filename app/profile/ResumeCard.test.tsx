@@ -144,3 +144,29 @@ describe("ResumeCard preview link", () => {
         expect(queryPreview()).not.toBeInTheDocument();
     });
 });
+
+describe("ResumeCard when the page data refreshes", () => {
+    const urlInput = () => screen.getByRole("textbox", { name: "Resume URL" });
+
+    it.each([
+        ["only the download count changed", SAVED_URL],
+        ["the saved URL changed", "https://example.com/other.pdf"],
+    ])("keeps an unsaved edit when %s", (_case, refreshedUrl) => {
+        const { rerender } = render(<ResumeCard initialResumeUrl={SAVED_URL} initialDownloadCount={0} />);
+        typeUrl(NEW_URL);
+
+        rerender(<ResumeCard initialResumeUrl={refreshedUrl} initialDownloadCount={5} />);
+
+        expect(urlInput()).toHaveValue(NEW_URL);
+        expect(queryPreview()).toHaveAttribute("href", refreshedUrl);
+        expect(screen.getByText(/5/)).toBeInTheDocument();
+    });
+
+    it("shows the refreshed URL when nothing was edited", () => {
+        const { rerender } = render(<ResumeCard initialResumeUrl={SAVED_URL} initialDownloadCount={0} />);
+
+        rerender(<ResumeCard initialResumeUrl={NEW_URL} initialDownloadCount={0} />);
+
+        expect(urlInput()).toHaveValue(NEW_URL);
+    });
+});
