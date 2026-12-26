@@ -7,6 +7,7 @@ import { ProfileCard } from "./ProfileCard";
 import { ProfileFooter } from "./ProfileFooter";
 import { resolveUserByUsername } from "@/lib/userLookup";
 import { ShareProfileButton } from "./ShareProfileButton";
+import { isLinkAvailable } from "@/lib/linkAvailability";
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }) {
     try {
@@ -117,11 +118,9 @@ export default async function PublicProfile({
   }
 
   const now = new Date();
-  const activeLinks = (user.links || []).filter((link: { startDate?: Date | null; endDate?: Date | null }) => {
-    if (link.startDate && new Date(link.startDate) > now) return false;
-    if (link.endDate && new Date(link.endDate) < now) return false;
-    return true;
-  });
+  const activeLinks = (user.links || []).filter((link: { startDate?: Date | null; endDate?: Date | null }) =>
+    isLinkAvailable(link, now),
+  );
 
   return (
     <main 
