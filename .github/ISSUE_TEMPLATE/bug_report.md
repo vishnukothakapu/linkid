@@ -6,6 +6,8 @@ labels: bug
 assignees: ""
 ---
 
+> **Security notice:** Do **not** use this public form to report security vulnerabilities, exposed secrets, or sensitive user data. Please follow [SECURITY.md](../../SECURITY.md) to report security issues privately.
+
 ## Bug Description
 
 <!-- A clear and concise description of what the bug is -->

@@ -152,3 +152,13 @@ export function parseRangeDays(daysQuery: string | null | undefined): ParsedRang
 
     return { days: parsed };
 }
+
+/**
+ * Computes the inclusive UTC start date for a parsed analytics range.
+ * Returns `null` for all-time (`days === null`).
+ */
+export function getRangeStartDate(days: number | null, now: Date = new Date()): Date | null {
+    if (days === null) return null;
+    const clampedDays = Math.max(1, Math.min(365, days));
+    return utcDayShift(now, -(clampedDays - 1));
+}

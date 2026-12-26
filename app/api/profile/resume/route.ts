@@ -88,6 +88,8 @@ export async function PATCH(req: NextRequest) {
             return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
         }
 
+        let savedUrl: string | null = null;
+
         if (resumeUrl) {
             const urlValidation = validateUrlBackend(resumeUrl);
             if (!urlValidation.valid) {
@@ -99,9 +101,10 @@ export async function PATCH(req: NextRequest) {
                 return NextResponse.json({ error: fileValidation.error }, { status: 400 });
             }
 
+            savedUrl = urlValidation.normalizedUrl;
             await prisma.workspace.update({
                 where: { id: workspace.id },
-                data: { resumeUrl: urlValidation.normalizedUrl },
+                data: { resumeUrl: savedUrl },
             });
         } else {
             await prisma.workspace.update({
@@ -117,7 +120,7 @@ export async function PATCH(req: NextRequest) {
         await writeThroughProfileCache(workspace.id);
         revalidateTag("public-profile", "default");
 
-        return NextResponse.json({ success: true });
+        return NextResponse.json({ success: true, resumeUrl: savedUrl });
     } catch (error) {
         console.error("Error updating resume:", error);
         return NextResponse.json({ error: "Internal server error" }, { status: 500 });

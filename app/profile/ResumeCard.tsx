@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getCsrfToken } from "@/lib/csrfClient";
 import toast from "react-hot-toast";
-import { FileText, Download, Trash2 } from "lucide-react";
+import { FileText, Download, Trash2, ExternalLink } from "lucide-react";
+import { isSafeRedirectUrl } from "@/lib/urlValidation";
 
 interface ResumeCardProps {
     initialResumeUrl: string | null;
@@ -24,11 +25,18 @@ export function ResumeCard({ initialResumeUrl, initialDownloadCount }: ResumeCar
     const isDirty = resumeUrl.trim() !== (originalUrl || "").trim();
 
     // Reset when props change
-    useEffect(() => {
-        setResumeUrl(initialResumeUrl || "");
+    const [prevInitialUrl, setPrevInitialUrl] = useState(initialResumeUrl);
+
+    if (initialResumeUrl !== prevInitialUrl) {
+        setPrevInitialUrl(initialResumeUrl);
         setOriginalUrl(initialResumeUrl || "");
+        // Keep an unsaved edit when the page data refreshes.
+        if (resumeUrl === originalUrl) setResumeUrl(initialResumeUrl || "");
+    }
+
+    useEffect(() => {
         setDownloadCount(initialDownloadCount);
-    }, [initialResumeUrl, initialDownloadCount]);
+    }, [initialDownloadCount]);
 
     async function handleSave() {
         if (resumeUrl.trim() && !isUrlValid(resumeUrl.trim())) {
@@ -57,7 +65,10 @@ export function ResumeCard({ initialResumeUrl, initialDownloadCount }: ResumeCar
                 return;
             }
 
-            setOriginalUrl(resumeUrl.trim() || "");
+            const savedUrl = data.resumeUrl ?? "";
+            setOriginalUrl(savedUrl);
+            // Keep anything typed while the save was in progress.
+            setResumeUrl((current) => (current === resumeUrl ? savedUrl : current));
             toast.success("Resume URL saved successfully!");
         } catch (error) {
             toast.error("Failed to save resume URL");
@@ -169,12 +180,20 @@ export function ResumeCard({ initialResumeUrl, initialDownloadCount }: ResumeCar
                     </div>
                 )}
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
+                    {isSafeRedirectUrl(originalUrl) && (
+                        <Button asChild variant="outline" className="sm:w-auto">
+                            <a href={originalUrl} target="_blank" rel="noopener noreferrer">
+                                <ExternalLink className="h-4 w-4" />
+                                Preview Resume
+                            </a>
+                        </Button>
+                    )}
                     {originalUrl && (
                         <Button
                             variant="destructive"
                             onClick={handleRemove}
-                            disabled={loading}
+                            disabled={loading || saving}
                             className="sm:w-auto"
                         >
                             <Trash2 className="h-4 w-4" />
@@ -183,7 +202,7 @@ export function ResumeCard({ initialResumeUrl, initialDownloadCount }: ResumeCar
                     )}
                     <Button
                         onClick={handleSave}
-                        disabled={saving || (!isDirty && !!originalUrl)}
+                        disabled={saving || loading || (!isDirty && !!originalUrl)}
                         className="sm:w-auto"
                     >
                         {saving ? "Saving..." : "Save Resume URL"}

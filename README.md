@@ -25,7 +25,7 @@
 
 
 
-[Live Demo](https://linkid.qzz.io) · [Docs](https://github.com/vishnukothakapu/linkid/wiki) · [Analytics Docs](./docs/analytics.md) · [Report Bug](https://github.com/vishnukothakapu/linkid/issues) · [Request Feature](https://github.com/vishnukothakapu/linkid/issues)
+[Live Demo](https://linkid.qzz.io) · [Docs](https://github.com/vishnukothakapu/linkid/wiki) · [Security Policy](./SECURITY.md) · [Report Bug](https://github.com/vishnukothakapu/linkid/issues) · [Request Feature](https://github.com/vishnukothakapu/linkid/issues)
 
 <br />
 
@@ -137,6 +137,8 @@ GITHUB_CLIENT_SECRET="your-github-client-secret"
 ```
 
 > **Tip:** Generate `NEXTAUTH_SECRET` with `openssl rand -base64 32`
+>
+> For a full reference of all environment variables (including optional services), see [docs/environment-variables.md](./docs/environment-variables.md).
 
 ### 3. Set Up the Database
 
@@ -286,6 +288,8 @@ tasks open to contributors.
 ## 📄 License
 
 Distributed under the **MIT License**. See [`LICENSE`](./LICENSE) for more information.
+
+For security reporting guidelines, see [`SECURITY.md`](./SECURITY.md).
 
 ---
 
