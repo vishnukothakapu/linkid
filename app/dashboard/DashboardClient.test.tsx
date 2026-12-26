@@ -42,3 +42,16 @@ it("shows no restore message without the marker", () => {
 
     expect(screen.queryByText(MESSAGE)).toBeNull();
 });
+
+it("still renders when the browser blocks storage", () => {
+    const getItem = jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+        throw new DOMException("denied", "SecurityError");
+    });
+
+    try {
+        expect(renderDashboard).not.toThrow();
+        expect(screen.queryByText(MESSAGE)).toBeNull();
+    } finally {
+        getItem.mockRestore();
+    }
+});

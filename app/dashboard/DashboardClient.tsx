@@ -80,9 +80,13 @@ export default function DashboardClient({
     }, [initialLinks, initialLinkRevision, workspaceId]);
 
     useEffect(() => {
-        if (!sessionStorage.getItem(RESTORE_SUCCESS_KEY)) return;
-        // Cleared first so the message shows once, not again on a StrictMode rerun or a manual refresh.
-        sessionStorage.removeItem(RESTORE_SUCCESS_KEY);
+        try {
+            if (!sessionStorage.getItem(RESTORE_SUCCESS_KEY)) return;
+            // Cleared first so the message shows once, not again on a StrictMode rerun or a manual refresh.
+            sessionStorage.removeItem(RESTORE_SUCCESS_KEY);
+        } catch {
+            return; // Storage can be blocked. Only the success message is lost.
+        }
         toast.success("Profile restored successfully!");
     }, []);
 

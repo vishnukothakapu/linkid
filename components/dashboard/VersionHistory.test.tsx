@@ -4,6 +4,7 @@ import { RESTORE_SUCCESS_KEY, VersionHistory } from "./VersionHistory";
 import { clearCsrfToken } from "@/lib/csrfClient";
 
 const FALLBACK = "Failed to restore this version. Please try again.";
+const UNCONFIRMED = "Couldn't confirm the restore. Refresh the page to check before trying again.";
 
 type Reply = () => Promise<unknown>;
 
@@ -109,21 +110,21 @@ it("recovers when the CSRF token request fails, and the next click sends the res
     expect(calls("/rollback")).toBe(1);
 });
 
-it("shows the generic message when the restore request fails", async () => {
+it("says the restore is unconfirmed when no reply arrives", async () => {
     rollback = offline;
     await renderHistory();
     await restore();
 
-    await expectFailure(FALLBACK);
+    await expectFailure(UNCONFIRMED);
     expect(screen.queryByText("Failed to fetch")).toBeNull();
 });
 
-it("shows the generic message, not parser text, for a non-JSON error body", async () => {
+it("says the restore is unconfirmed, without parser text, for a non-JSON error body", async () => {
     rollback = htmlReply(502);
     await renderHistory();
     await restore();
 
-    await expectFailure(FALLBACK);
+    await expectFailure(UNCONFIRMED);
     expect(screen.queryByText(/Unexpected token/)).toBeNull();
 });
 
@@ -167,4 +168,31 @@ it("leaves a marker for the reloaded page and keeps the buttons disabled", async
     expect(sessionStorage.getItem(RESTORE_SUCCESS_KEY)).not.toBeNull();
     buttons().forEach((button) => expect(button).toHaveProperty("disabled", true));
     expect(screen.queryByRole("status")).toBeNull();
+});
+
+it("still reloads when the browser refuses to store the marker", async () => {
+    jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("denied", "SecurityError");
+    });
+    await renderHistory();
+    await restore();
+
+    await waitFor(() => expect(reloads()).toBe(1));
+    buttons().forEach((button) => expect(button).toHaveProperty("disabled", true));
+    expect(screen.queryByRole("status")).toBeNull();
+});
+
+it("asks for a refresh when the reload is interrupted", async () => {
+    await renderHistory();
+    jest.useFakeTimers();
+    try {
+        await restore();
+        expect(reloads()).toBe(1);
+        expect(screen.queryByRole("status")).toBeNull();
+
+        act(() => jest.advanceTimersByTime(10_000));
+        expect(screen.getByText("Profile restored. Refresh the page to see it.")).toBeTruthy();
+    } finally {
+        jest.useRealTimers();
+    }
 });

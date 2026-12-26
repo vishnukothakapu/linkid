@@ -52,10 +52,13 @@ export function VersionHistory() {
     }
 
     setRestoringId(versionId);
-    let message = "Failed to restore this version. Please try again.";
+    const failed = "Failed to restore this version. Please try again.";
+    let message = failed;
 
     try {
       const csrfToken = await getCsrfToken();
+      // Once the request is sent, a missing or unreadable reply can't tell us whether it went through.
+      message = "Couldn't confirm the restore. Refresh the page to check before trying again.";
       const res = await fetch(`/api/profile/versions/${versionId}/rollback`, {
         method: "POST",
         headers: {
@@ -65,9 +68,15 @@ export function VersionHistory() {
       });
 
       if (res.ok) {
-        sessionStorage.setItem(RESTORE_SUCCESS_KEY, "1");
+        try {
+          sessionStorage.setItem(RESTORE_SUCCESS_KEY, "1");
+        } catch {
+          // Storage can be blocked. Only the success message is lost.
+        }
         // Reload page to refresh dashboard state and display updated profile fields
         window.location.reload();
+        // Only shows if the reload is slow or was stopped, which leaves the old profile on screen.
+        setTimeout(() => toast.success("Profile restored. Refresh the page to see it.", { duration: Infinity }), 10_000);
         return;
       }
 
@@ -77,6 +86,7 @@ export function VersionHistory() {
       // token, because the cookie is shared with other tabs.
       if (res.status === 403 && data.error === "Invalid CSRF token") {
         clearCsrfToken();
+        message = failed;
       } else if (typeof data.error === "string" && data.error) {
         message = data.error;
       }
