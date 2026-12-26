@@ -1,5 +1,6 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
+import { Toaster } from "react-hot-toast";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { resolveActiveWorkspace } from "@/lib/workspace";
@@ -66,6 +67,7 @@ export default async function ProfilePage() {
     return (
         <>
             <DashboardNavbar />
+            <Toaster position="bottom-center" />
 
             <main className="mx-auto max-w-4xl px-6 py-10 space-y-8">
                 <ProfileHeaderCard
