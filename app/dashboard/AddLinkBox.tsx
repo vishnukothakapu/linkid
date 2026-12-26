@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { getCsrfToken } from "@/lib/csrfClient";
 import toast from "react-hot-toast";
-import { PLATFORMS } from "@/lib/constants";
+import { PLATFORMS, type PlatformValue } from "@/lib/constants";
 
 import { validateUrl } from "@/lib/urlValidation";
 import type { Link as ProfileLink } from "@/app/[username]/types/type";
@@ -25,22 +25,30 @@ import { POPULAR_PLATFORMS } from "@/lib/platformHelpers";
  *
  * @param {Object} props - The component props.
  * @param {function} props.onAdded - Callback function triggered when a new link is successfully added.
+ * @param {function} [props.onCancel] - Optional callback triggered when the form is cancelled.
+ * @param {PlatformValue} [props.initialPlatform] - Optional platform value to preselect when opening the form.
  */
 export default function AddLinkBox({
     onAdded,
     onCancel,
+    initialPlatform,
 }: {
     onAdded: (link: ProfileLink) => void;
     onCancel?: () => void;
+    initialPlatform?: PlatformValue;
 }) {
     const [url, setUrl] = useState("");
     const [label, setLabel] = useState("");
     const [alias, setAlias] = useState("");
-    const [platform, setPlatform] = useState("");
+    const [platform, setPlatform] = useState<string>(initialPlatform ?? "");
     const [loading, setLoading] = useState(false);
     const [showAdvanced, setShowAdvanced] = useState(false);
     const [urlError, setUrlError] = useState("");
     const isSubmittingRef = useRef(false);
+
+    useEffect(() => {
+        setPlatform(initialPlatform ?? "");
+    }, [initialPlatform]);
 
     function handleCancel() {
         setUrl("");

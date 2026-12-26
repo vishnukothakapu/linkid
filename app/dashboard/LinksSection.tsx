@@ -25,6 +25,7 @@ import { CSS } from "@dnd-kit/utilities";
 import useDebounce from "@/hooks/useDebounce";
 import toast from "react-hot-toast";
 import { getCsrfToken } from "@/lib/csrfClient";
+import type { PlatformValue } from "@/lib/constants";
 import { filterLinksBySearch } from "./linkSearch";
 
 type LinksSectionProps = {
@@ -175,6 +176,13 @@ export function LinksSection({
     const [isSaving, setIsSaving] = React.useState(false);
     const [activeId, setActiveId] = React.useState<string | null>(null);
     const [searchQuery, setSearchQuery] = React.useState("");
+    const [initialPlatform, setInitialPlatform] = React.useState<PlatformValue | undefined>(undefined);
+
+    const handleOpenAdd = React.useCallback((platform?: PlatformValue) => {
+        setInitialPlatform(platform);
+        setShowAdd(true);
+        setShowGroupAdd(false);
+    }, [setShowAdd, setShowGroupAdd]);
 
     const updateLocalLinks = React.useCallback((newLinks: ProfileLink[] | ((prev: ProfileLink[]) => ProfileLink[])) => {
         setLocalLinks(prev => {
@@ -445,7 +453,7 @@ export function LinksSection({
                         <FolderPlus className="mr-2 h-4 w-4" />
                         Add Group
                     </Button>
-                    <Button size="sm" onClick={() => { setShowAdd((v) => !v); setShowGroupAdd(false); }}>
+                    <Button size="sm" onClick={() => { setInitialPlatform(undefined); setShowAdd((v) => !v); setShowGroupAdd(false); }}>
                         <Plus className="mr-2 h-4 w-4" />
                         Add Link
                     </Button>
@@ -454,11 +462,23 @@ export function LinksSection({
             </CardHeader>
 
             <CardContent className="space-y-4">
-                {showAdd && <AddLinkBox onAdded={onAdd} onCancel={() => setShowAdd(false)} />}
+                {showAdd && (
+                    <AddLinkBox
+                        initialPlatform={initialPlatform}
+                        onAdded={(link) => {
+                            setInitialPlatform(undefined);
+                            return onAdd(link);
+                        }}
+                        onCancel={() => {
+                            setShowAdd(false);
+                            setInitialPlatform(undefined);
+                        }}
+                    />
+                )}
                 {showGroupAdd && <CreateGroupDialog onCreated={onAddGroup} onCancel={() => setShowGroupAdd(false)} />}
 
                 {localLinks.length === 0 && !showAdd && !showGroupAdd && !normalizedQuery && (
-                    <EmptyLinksState onAdd={() => setShowAdd(true)} />
+                    <EmptyLinksState onAdd={handleOpenAdd} />
                 )}
                 {normalizedQuery && displayedLinks.length === 0 && (
                     <p role="status" className="py-6 text-center text-sm text-muted-foreground">
