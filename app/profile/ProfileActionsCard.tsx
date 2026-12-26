@@ -137,6 +137,10 @@ export function ProfileActionsCard({ hasPassword, profileDraft, workspaceId }: P
 
             toast.success("Profile published successfully!");
             setPublishOpen(false);
+            // Publishing revokes the preview link.
+            setPreviewOpen(false);
+            setPreviewUrl("");
+            setPreviewExpiresAt(null);
             // A full page reload would remove the message before it can be read.
             router.refresh();
         } catch {

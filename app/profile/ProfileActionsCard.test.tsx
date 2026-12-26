@@ -90,4 +90,20 @@ describe("ProfileActionsCard", () => {
         expect(refresh).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+
+    it("drops the preview link that publishing revoked", async () => {
+        const previewUrl = "https://example.com/preview/1";
+        fetchMock.mockResolvedValue({ ok: true, json: async () => ({ previewUrl }) });
+        submit(actions[1]);
+        await screen.findByDisplayValue(previewUrl);
+        fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
+
+        click("Publish Draft");
+        click("Publish");
+        await screen.findByText("Profile published successfully!");
+        click("Preview Draft");
+
+        expect(screen.queryByDisplayValue(previewUrl)).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Generate Preview" })).toBeEnabled();
+    });
 });

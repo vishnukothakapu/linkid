@@ -25,11 +25,18 @@ export function ResumeCard({ initialResumeUrl, initialDownloadCount }: ResumeCar
     const isDirty = resumeUrl.trim() !== (originalUrl || "").trim();
 
     // Reset when props change
-    useEffect(() => {
-        setResumeUrl(initialResumeUrl || "");
+    const [prevInitialUrl, setPrevInitialUrl] = useState(initialResumeUrl);
+
+    if (initialResumeUrl !== prevInitialUrl) {
+        setPrevInitialUrl(initialResumeUrl);
         setOriginalUrl(initialResumeUrl || "");
+        // Keep an unsaved edit when the page data refreshes.
+        if (resumeUrl === originalUrl) setResumeUrl(initialResumeUrl || "");
+    }
+
+    useEffect(() => {
         setDownloadCount(initialDownloadCount);
-    }, [initialResumeUrl, initialDownloadCount]);
+    }, [initialDownloadCount]);
 
     async function handleSave() {
         if (resumeUrl.trim() && !isUrlValid(resumeUrl.trim())) {
