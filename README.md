@@ -25,7 +25,7 @@
 
 
 
-[Live Demo](https://linkid.qzz.io) · [Docs](https://github.com/vishnukothakapu/linkid/wiki) · [Report Bug](https://github.com/vishnukothakapu/linkid/issues) · [Request Feature](https://github.com/vishnukothakapu/linkid/issues)
+[Live Demo](https://linkid.qzz.io) · [Docs](https://github.com/vishnukothakapu/linkid/wiki) · [Security Policy](./SECURITY.md) · [Report Bug](https://github.com/vishnukothakapu/linkid/issues) · [Request Feature](https://github.com/vishnukothakapu/linkid/issues)
 
 <br />
 
@@ -288,6 +288,8 @@ tasks open to contributors.
 ## 📄 License
 
 Distributed under the **MIT License**. See [`LICENSE`](./LICENSE) for more information.
+
+For security reporting guidelines, see [`SECURITY.md`](./SECURITY.md).
 
 ---
 
