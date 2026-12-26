@@ -2,6 +2,7 @@ import {
     detectDeviceType,
     formatUtcDate,
     getForwardedIp,
+    getRangeStartDate,
     getVisitorKey,
     isLikelyBot,
     utcDayEndExclusive,
@@ -461,9 +462,7 @@ export async function getWorkspaceAnalyticsSummary(input: {
         ? null
         : Math.max(1, Math.min(365, input.days));
 
-    const start = rangeDays === null
-        ? null
-        : utcDayStart(new Date(Date.now() - (rangeDays - 1) * 24 * 60 * 60 * 1000));
+    const start = getRangeStartDate(rangeDays);
 
     const previousStart = rangeDays === null || start === null
         ? null

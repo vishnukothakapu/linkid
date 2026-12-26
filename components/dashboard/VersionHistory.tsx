@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { History, RotateCcw, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { getCsrfToken } from "@/lib/csrfClient";
+import { clearCsrfToken, getCsrfToken } from "@/lib/csrfClient";
 import toast from "react-hot-toast";
 
 type ProfileVersion = {
@@ -19,6 +19,9 @@ type ProfileVersion = {
   diff: Record<string, { before: unknown; after: unknown }>;
   createdAt: string;
 };
+
+// Set before the reload so the reloaded dashboard can report the restore.
+export const RESTORE_SUCCESS_KEY = "profile-restored";
 
 export function VersionHistory() {
   const [versions, setVersions] = useState<ProfileVersion[]>([]);
@@ -49,9 +52,13 @@ export function VersionHistory() {
     }
 
     setRestoringId(versionId);
-    const csrfToken = await getCsrfToken();
+    const failed = "Failed to restore this version. Please try again.";
+    let message = failed;
 
     try {
+      const csrfToken = await getCsrfToken();
+      // Once the request is sent, a missing or unreadable reply can't tell us whether it went through.
+      message = "Couldn't confirm the restore. Refresh the page to check before trying again.";
       const res = await fetch(`/api/profile/versions/${versionId}/rollback`, {
         method: "POST",
         headers: {
@@ -60,20 +67,35 @@ export function VersionHistory() {
         },
       });
 
-      if (!res.ok) {
-        const errorData = await res.json() as { error?: string };
-        throw new Error(errorData.error || "Failed to rollback profile");
+      if (res.ok) {
+        try {
+          sessionStorage.setItem(RESTORE_SUCCESS_KEY, "1");
+        } catch {
+          // Storage can be blocked. Only the success message is lost.
+        }
+        // Reload page to refresh dashboard state and display updated profile fields
+        window.location.reload();
+        // Only shows if the reload is slow or was stopped, which leaves the old profile on screen.
+        setTimeout(() => toast.success("Profile restored. Refresh the page to see it.", { duration: Infinity }), 10_000);
+        return;
       }
 
-      toast.success("Profile restored successfully!");
-      // Reload page to refresh dashboard state and display updated profile fields
-      window.location.reload();
-    } catch (err: unknown) {
+      const data: { error?: unknown } = await res.json();
+
+      // The cached token can outlive its cookie. A 403 for workspace access must not replace a valid
+      // token, because the cookie is shared with other tabs.
+      if (res.status === 403 && data.error === "Invalid CSRF token") {
+        clearCsrfToken();
+        message = failed;
+      } else if (typeof data.error === "string" && data.error) {
+        message = data.error;
+      }
+    } catch (err) {
       console.error("Rollback error:", err);
-      toast.error(err instanceof Error ? err.message : "Restoring profile failed");
-    } finally {
-      setRestoringId(null);
     }
+
+    toast.error(message);
+    setRestoringId(null);
   };
 
   const toggleExpand = (id: string) => {

@@ -29,17 +29,27 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const bodyWorkspaceId =
-      typeof body?.workspaceId === "string" ? body.workspaceId : undefined;
-    const preferredWorkspaceId =
-      req.headers.get("x-workspace-id") ||
-      req.cookies.get("activeWorkspaceId")?.value ||
-      req.cookies.get("workspaceId")?.value ||
-      bodyWorkspaceId;
+    const explicitWorkspaceId =
+      req.headers.get("x-workspace-id")?.trim() ||
+      req.nextUrl?.searchParams?.get("workspaceId")?.trim() ||
+      (typeof body?.workspaceId === "string" ? body.workspaceId.trim() : "") ||
+      undefined;
+    const cookieWorkspaceId =
+      req.cookies?.get?.("activeWorkspaceId")?.value?.trim() ||
+      req.cookies?.get?.("workspaceId")?.value?.trim() ||
+      undefined;
+    const preferredWorkspaceId = explicitWorkspaceId || cookieWorkspaceId;
 
     const workspace = await resolveActiveWorkspace(session.user.id, preferredWorkspaceId);
     if (!workspace) {
       return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+    }
+
+    if (explicitWorkspaceId && workspace.id !== explicitWorkspaceId) {
+      return NextResponse.json(
+        { error: "Forbidden: Access denied to requested workspace" },
+        { status: 403 }
+      );
     }
 
     let { username } = body;
@@ -50,11 +60,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
-    const updatedWorkspace = await prisma.$transaction(async (tx) => {
-      // Lock the workspace first (matching lib/profileWorkflow.ts lock order)
-      // so concurrent claims for the same workspace serialize cleanly.
-      await lockProfileWorkspace(tx, workspace.id);
+    const { updatedWorkspace, previousUsername, changed } = await prisma.$transaction(async (tx) => {
+      // Serialize claims for this workspace first (matching lib/profileWorkflow.ts
+      // lock order to avoid deadlocks), then lock the requested username.
+      await tx.$executeRaw`
+        SELECT pg_advisory_xact_lock(hashtextextended(${`workspace:${workspace.id}`}, 0))
+      `;
+      await tx.$executeRaw`
+        SELECT pg_advisory_xact_lock(hashtextextended(${username}, 0))
+      `;
 
+      // Re-read current workspace state inside the transaction after acquiring the lock.
       const currentWorkspace = await tx.workspace.findUnique({
         where: { id: workspace.id },
         select: { id: true, username: true },
@@ -65,11 +81,12 @@ export async function POST(req: NextRequest) {
       }
 
       if (currentWorkspace.username === username) {
-        return currentWorkspace;
+        return {
+          updatedWorkspace: currentWorkspace,
+          previousUsername: null as string | null,
+          changed: false,
+        };
       }
-
-      // Lock this username until the transaction completes.
-      await lockProfileUsername(tx, username);
 
       const [existingWorkspace, existingAlias] = await Promise.all([
         tx.workspace.findUnique({ where: { username } }),
@@ -88,18 +105,29 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      return tx.workspace.update({
+      const saved = await tx.workspace.update({
         where: { id: currentWorkspace.id },
         data: { username },
         select: { id: true, username: true },
       });
+
+      return {
+        updatedWorkspace: saved,
+        previousUsername: currentWorkspace.username,
+        changed: true,
+      };
     });
 
-    // Claiming a username publishes the profile — eagerly purge and repopulate the
-    // Redis payload and refresh the sitemap-backed Next data cache. Clear any stale index.
-    await invalidateProfileUsername(username);
-    await writeThroughProfileCache(workspace.id);
-    revalidateTag("public-profile", "default");
+    if (changed) {
+      // Claiming a username publishes the profile - eagerly purge and repopulate the
+      // Redis payload and refresh the sitemap-backed Next data cache. Clear any stale index.
+      await invalidateProfileUsername(username);
+      if (previousUsername) {
+        await invalidateProfileUsername(previousUsername);
+      }
+      await writeThroughProfileCache(workspace.id);
+      revalidateTag("public-profile", "default");
+    }
 
     return NextResponse.json({ success: true, workspace: updatedWorkspace }, { status: 200 });
 

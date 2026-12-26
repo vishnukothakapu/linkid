@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getCsrfToken } from "@/lib/csrfClient";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { clearCsrfToken, getCsrfToken } from "@/lib/csrfClient";
 import { Check, X } from "lucide-react";
 
 const USERNAME_REGEX = /^[a-zA-Z0-9-]+$/;
@@ -24,12 +25,14 @@ export default function EditProfileCard({
     initialBio,
     workspaceId,
     onSuccess,
+    onDirtyChange,
 }: {
     initialName: string;
     initialUsername: string;
     initialBio?: string | null;
     workspaceId?: string;
     onSuccess?: () => void;
+    onDirtyChange?: (isDirty: boolean) => void;
 }) {
     const [name, setName] = useState(initialName);
     const [username, setUsername] = useState(initialUsername);
@@ -38,6 +41,7 @@ export default function EditProfileCard({
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [checking, setChecking] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
 
     const bioCharacterCount = getBioCharacterCount(bio);
 
@@ -111,32 +115,49 @@ export default function EditProfileCard({
 
     async function saveChanges() {
         const err = validate();
-        if (err) { alert(err); return; }
+        setSaveError(err);
+        if (err) return;
         setLoading(true);
-        const csrfToken = await getCsrfToken();
+        let message = "Couldn't save your draft. Please try again.";
 
-        const res = await fetch("/api/profile/update", {
-            method: "PATCH",
-            headers: {
-                "Content-Type": "application/json",
-                "x-csrf-token": csrfToken,
-                ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
-            },
-            body: JSON.stringify({
-                name: name.trim(),
-                username: username.trim(),
-                bio: bio.trim(),
-            }),
-        });
+        try {
+            const csrfToken = await getCsrfToken();
 
-        setLoading(false);
+            const res = await fetch("/api/profile/update", {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-csrf-token": csrfToken,
+                    ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
+                },
+                body: JSON.stringify({
+                    name: name.trim(),
+                    username: username.trim(),
+                    bio: bio.trim(),
+                }),
+            });
 
-        if (!res.ok) {
-            alert("Failed to save draft");
-            return;
+            if (res.ok) {
+                if (onSuccess) onSuccess();
+                window.location.reload();
+                return;
+            }
+
+            const data: { error?: unknown } = await res.json();
+
+            // The cached token can outlive its cookie. A 403 for workspace access must not replace a valid
+            // token, because the cookie is shared with other tabs.
+            if (res.status === 403 && data.error === "Invalid CSRF token") clearCsrfToken();
+
+            if ((res.status === 400 || res.status === 409) && typeof data.error === "string" && data.error) {
+                message = data.error;
+            }
+            setSaveError(message);
+        } catch {
+            setSaveError(message);
+        } finally {
+            setLoading(false);
         }
-        if (onSuccess) onSuccess();
-        window.location.reload();
     }
 
     const isDirty =
@@ -144,13 +165,17 @@ export default function EditProfileCard({
         username.trim() !== initialUsername.trim() ||
         bio.trim() !== (initialBio || "").trim();
 
+    useEffect(() => {
+        onDirtyChange?.(isDirty);
+    }, [isDirty, onDirtyChange]);
+
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Edit Profile</CardTitle>
             </CardHeader>
 
-            <CardContent className="space-y-5">
+            <CardContent className="space-y-5" onChange={() => setSaveError(null)}>
                 {/* NAME */}
                 <div className="space-y-1">
                     <Label>Name</Label>
@@ -158,6 +183,7 @@ export default function EditProfileCard({
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Your name"
+                        readOnly={loading}
                     />
                 </div>
 
@@ -174,6 +200,7 @@ export default function EditProfileCard({
                             className="border-0 focus-visible:ring-0"
                             value={username}
                             onChange={(e) => checkUsername(e.target.value)}
+                            readOnly={loading}
                         />
                     </div>
 
@@ -218,6 +245,7 @@ export default function EditProfileCard({
                             }
                         }}
                         placeholder="Tell something about yourself..."
+                        readOnly={loading}
                         aria-describedby="bio-character-count"
                     />
                     <p
@@ -232,6 +260,12 @@ export default function EditProfileCard({
                         {bioCharacterCount}/160 characters
                     </p>
                 </div>
+
+                {saveError && (
+                    <Alert variant="destructive">
+                        <AlertDescription>{saveError}</AlertDescription>
+                    </Alert>
+                )}
 
                 <Button
                     onClick={saveChanges}
