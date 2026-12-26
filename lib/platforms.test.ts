@@ -113,7 +113,6 @@ test("validatePlatformUrl rejects cross-platform URL swaps", () => {
     assert.equal(validatePlatformUrl(PLATFORMS.FACEBOOK, "https://x.com/username"), false);
     assert.equal(validatePlatformUrl(PLATFORMS.INSTAGRAM, "https://facebook.com/user"), false);
     assert.equal(validatePlatformUrl("discord", "https://slack.com/users/123"), false);
-    assert.equal(validatePlatformUrl("discord", "https://discord.gg/invite"), false);
     assert.equal(validatePlatformUrl("twitch", "https://kick.com/streamer"), false);
     assert.equal(validatePlatformUrl("hashnode", "https://medium.com/@user"), false);
     assert.equal(validatePlatformUrl("devto", "https://medium.com/@user"), false);
@@ -137,6 +136,30 @@ test("validatePlatformUrl rejects LinkedIn /messaging/ and /feed/ paths", () => 
 test("validatePlatformUrl rejects /messaging/ and /feed/ paths on any platform", () => {
     assert.equal(validatePlatformUrl(PLATFORMS.WEBSITE, "https://example.com/messaging/inbox"), false);
     assert.equal(validatePlatformUrl(PLATFORMS.WEBSITE, "https://example.com/feed/update"), false);
+});
+
+// --- Discord invite links (issue #1000) ---
+
+test("validatePlatformUrl accepts short and long Discord invite links", () => {
+    assert.equal(validatePlatformUrl("discord", "https://discord.gg/Ng4q6quFcq"), true);
+    assert.equal(validatePlatformUrl("discord", "discord.gg/Ng4q6quFcq"), true);
+    assert.equal(validatePlatformUrl("discord", "https://discord.gg/my-server/"), true);
+    assert.equal(validatePlatformUrl("discord", "https://discord.gg/Ng4q6quFcq?event=123"), true);
+    assert.equal(validatePlatformUrl("discord", "https://discord.com/invite/Ng4q6quFcq"), true);
+});
+
+test("validatePlatformUrl rejects invalid discord.gg links", () => {
+    // No invite code
+    assert.equal(validatePlatformUrl("discord", "https://discord.gg/"), false);
+    // Extra path after the invite code
+    assert.equal(validatePlatformUrl("discord", "https://discord.gg/invite/Ng4q6quFcq"), false);
+    // Lookalike domains
+    assert.equal(validatePlatformUrl("discord", "https://notdiscord.gg/Ng4q6quFcq"), false);
+    assert.equal(validatePlatformUrl("discord", "https://discord.gg.example.com/Ng4q6quFcq"), false);
+});
+
+test("detectPlatform identifies short Discord invite links", () => {
+    assert.equal(detectPlatform("https://discord.gg/Ng4q6quFcq"), "discord");
 });
 
 // --- YouTube handle / URL validation (issue #546) ---
