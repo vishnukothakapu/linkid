@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { getUserAnalyticsSummary, parseRangeDays } from "@/lib/analytics";
+import { getRangeStartDate } from "@/lib/analyticsUtils";
 import { generateAnalyticsPDF } from "@/lib/generateAnalyticsPDF";
 import { resolveActiveWorkspace } from "@/lib/workspace";
 
@@ -38,12 +39,18 @@ function clickToCSVRow(c: ExportClick): string {
     ].join(",");
 }
 
-async function* iterateClicksInBatches(workspaceId: string): AsyncGenerator<ExportClick[]> {
+async function* iterateClicksInBatches(
+    workspaceId: string,
+    start: Date | null,
+): AsyncGenerator<ExportClick[]> {
     let cursor: string | undefined;
 
     while (true) {
         const batch: ExportClick[] = await prisma.clickEvent.findMany({
-            where: { workspaceId },
+            where: {
+                workspaceId,
+                ...(start !== null && { createdAt: { gte: start } }),
+            },
             orderBy: { id: "asc" },
             take: EXPORT_BATCH_SIZE,
             ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
@@ -75,8 +82,18 @@ export async function GET(req: NextRequest) {
     const format = searchParams.get("format") ?? "csv";
 
     if (format === "csv") {
+        const range = parseRangeDays(searchParams.get("days"));
+        if ("error" in range) {
+            return NextResponse.json({ error: range.error }, { status: 400 });
+        }
+
+        const start = getRangeStartDate(range.days);
         const purgedDaysCount = await prisma.analyticsDayState.count({
-            where: { workspaceId, status: "PURGED" },
+            where: {
+                workspaceId,
+                status: "PURGED",
+                ...(start !== null && { date: { gte: start } }),
+            },
         });
         const encoder = new TextEncoder();
         const header = "Timestamp,Link Label,URL,Referrer,Country,Device Type,User Agent\r\n";
@@ -87,7 +104,7 @@ export async function GET(req: NextRequest) {
 
                 let isFirstRow = true;
                 try {
-                    for await (const batch of iterateClicksInBatches(workspaceId)) {
+                    for await (const batch of iterateClicksInBatches(workspaceId, start)) {
                         const rows = batch.map(clickToCSVRow);
                         const chunk = (isFirstRow ? "" : "\r\n") + rows.join("\r\n");
                         controller.enqueue(encoder.encode(chunk));
