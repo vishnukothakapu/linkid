@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
-let ownerName = "";
+let profileName = "";
 
 mock.module("next-auth", {
     namedExports: { getServerSession: async () => ({ user: { id: "user-1" } }) },
@@ -18,10 +18,10 @@ mock.module("@/lib/prisma", {
         workspace: {
             findUnique: async () => ({
                 id: "ws-1",
-                name: "Alice",
+                name: profileName,
                 username: "alice",
                 bio: null,
-                members: [{ user: { name: ownerName, image: null, email: null } }],
+                members: [{ user: { name: "Old Name", image: null, email: null } }],
                 links: [],
             }),
         },
@@ -49,8 +49,8 @@ const routes: [string, "vcf" | "pdf", () => Promise<Response>][] = [
 ];
 
 for (const [route, extension, get] of routes) {
-    test(`${route} names the file after a non-Latin owner name`, async () => {
-        ownerName = "देवांग शर्मा";
+    test(`${route} names the file after a non-Latin profile name`, async () => {
+        profileName = "देवांग शर्मा";
         const res = await get();
         assert.equal(res.status, 200);
 
@@ -60,8 +60,8 @@ for (const [route, extension, get] of routes) {
         assert.ok(header.startsWith(`attachment; filename="alice_profile.${extension}";`), header);
     });
 
-    test(`${route} keeps the plain header for a Latin owner name`, async () => {
-        ownerName = "Ada Lovelace";
+    test(`${route} keeps the plain header for a Latin profile name`, async () => {
+        profileName = "Ada Lovelace";
         const res = await get();
         assert.equal(res.status, 200);
         assert.equal(

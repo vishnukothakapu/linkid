@@ -31,7 +31,7 @@ export async function GET(
 
     const owner = workspace.members[0]?.user;
     const user = {
-      name: owner?.name ?? workspace.name ?? workspace.username ?? "",
+      name: workspace.name?.trim() || owner?.name?.trim() || workspace.username || "",
       username: workspace.username ?? null,
       bio: workspace.bio ?? null,
       image: owner?.image ?? null,
