@@ -108,6 +108,50 @@ test("cancelling a drag puts the link back and does not save", async () => {
   expect(saved()).toEqual([{ orderedIds: ["b", "a", "g"], groupOrders: { g: [] } }]);
 });
 
+test("cancelling a drag drops its preview even if an earlier save finished meanwhile", async () => {
+  let finish!: (response: unknown) => void;
+  (global.fetch as jest.Mock).mockImplementationOnce(
+    () => new Promise((resolve) => (finish = resolve)),
+  );
+  let parentLinks: Link[] = [];
+  const noop = jest.fn();
+  function Parent() {
+    const [snapshot, setSnapshot] = React.useState({
+      links: [link("a"), link("b"), group([])],
+      revision: 1,
+    });
+    React.useEffect(() => {
+      parentLinks = snapshot.links;
+    }, [snapshot]);
+    return (
+      <LinksSection
+        username="owner" workspaceId="workspace" {...snapshot}
+        showAdd={false} setShowAdd={noop} showGroupAdd={false} setShowGroupAdd={noop}
+        onExport={noop} onAdd={noop} onAddGroup={noop} onUpdate={noop}
+        onToggleVisibility={noop} onDelete={noop} onDeleteGroup={noop} onRenameGroup={noop}
+        onReorder={(links, revision) =>
+          setSnapshot((previous) => ({ links, revision: revision ?? previous.revision }))
+        }
+      />
+    );
+  }
+  render(<Parent />);
+  await drag("b", [], "a");
+
+  const active = { id: "a" };
+  await act(async () => dnd().onDragStart({ active }));
+  await act(async () => dnd().onDragOver({ active, over: { id: "group-drop-g" } }));
+  await act(async () => finish({ ok: true, json: async () => ({ revision: 2 }) }));
+  await act(async () => dnd().onDragCancel({ active }));
+
+  expect(parentLinks.map(({ id }) => id)).toEqual(["b", "a", "g"]);
+  await drag("g", [], "b");
+  expect(saved()).toEqual([
+    { orderedIds: ["b", "a", "g"], groupOrders: { g: [] } },
+    { orderedIds: ["g", "b", "a"], groupOrders: { g: [] } },
+  ]);
+});
+
 test("the last link can leave its group when there are no links outside", async () => {
   show([group([link("a")])]);
   await drag("a", ["top-level-end"], "top-level-end");
