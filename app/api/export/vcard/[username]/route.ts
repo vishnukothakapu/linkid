@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { buildVCard } from "@/lib/buildVCard";
+import { exportDisposition } from "@/lib/exportFilename";
 import { resolveWorkspaceByUsernameOrAlias } from "@/lib/userLookup";
 
 export async function GET(
@@ -42,7 +43,7 @@ export async function GET(
     return new Response(vcard, {
       headers: {
         "Content-Type": "text/vcard; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${((user.name || user.username) ?? "profile").replace(/\s+/g, "_")}_profile.vcf"`,
+        "Content-Disposition": exportDisposition(user, "vcf"),
         "Cache-Control": "no-store",
         Pragma: "no-cache",
       },

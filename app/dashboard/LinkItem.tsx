@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import {
     Copy,
     Check,
+    CheckCircle2,
+    CalendarX,
     ExternalLink,
     Pencil,
     X,
@@ -15,7 +17,8 @@ import {
     Clock,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getLinkAvailabilityStatus, type LinkAvailabilityStatus } from "@/lib/linkAvailability";
 import { PLATFORM_ICONS } from "@/lib/platformIcons";
 import { validateUrl } from "@/lib/urlValidation";
 import { validatePlatformUrl, isKnownPlatform } from "@/lib/platforms";
@@ -59,7 +62,36 @@ export function LinkItem({
     const [pinCode, setPinCode] = useState(link.pinCode || "");
     const [isSocialIcon, setIsSocialIcon] = useState(link.isSocialIcon || false);
     const [copied, setCopied] = useState(false);
+    const [now, setNow] = useState(() => new Date());
     const Icon = PLATFORM_ICONS[editing ? platform : link.platform] ?? Globe;
+
+    const statusInfo = getLinkAvailabilityStatus(link, now);
+
+    useEffect(() => {
+        if (!statusInfo?.nextBoundaryMs) return;
+        const delay = Math.min(Math.max(statusInfo.nextBoundaryMs - Date.now(), 0), 2_147_483_647);
+        const timer = window.setTimeout(() => setNow(new Date()), delay);
+        return () => window.clearTimeout(timer);
+    }, [statusInfo?.nextBoundaryMs]);
+
+    const statusStyles: Record<LinkAvailabilityStatus, { className: string; Icon: typeof Clock }> = {
+        private: {
+            className: "border-border bg-secondary text-secondary-foreground",
+            Icon: EyeOff,
+        },
+        scheduled: {
+            className: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+            Icon: Clock,
+        },
+        active: {
+            className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+            Icon: CheckCircle2,
+        },
+        expired: {
+            className: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300",
+            Icon: CalendarX,
+        },
+    };
 
     const toDatetimeLocal = (date?: Date | string | null) => {
         if (!date) return "";
@@ -149,12 +181,19 @@ export function LinkItem({
                             <p className="font-semibold text-sm capitalize truncate min-w-0">
                                 {editing ? (label || platform) : (link.label || link.platform)}
                             </p>
-                            {!link.isPublic && (
-                                <span className="inline-flex items-center rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-medium border">Private</span>
-                            )}
-                            {(link.startDate || link.endDate) && (
-                                <span className="inline-flex items-center rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-medium border">Scheduled</span>
-                            )}
+                            {statusInfo && (() => {
+                                const { className, Icon: StatusIcon } = statusStyles[statusInfo.status];
+                                return (
+                                    <span
+                                        title={statusInfo.description}
+                                        aria-label={`${statusInfo.label}: ${statusInfo.description}`}
+                                        className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${className}`}
+                                    >
+                                        <StatusIcon className="h-3 w-3" aria-hidden="true" />
+                                        {statusInfo.label}
+                                    </span>
+                                );
+                            })()}
                         </div>
                         <p className="text-xs text-muted-foreground truncate transition-colors cursor-default mt-0.5">
                             {editing ? url : link.url}

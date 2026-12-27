@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { History, RotateCcw, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { History, RotateCcw, ChevronDown, ChevronUp, Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { clearCsrfToken, getCsrfToken } from "@/lib/csrfClient";
 import toast from "react-hot-toast";
 
@@ -26,17 +27,21 @@ export const RESTORE_SUCCESS_KEY = "profile-restored";
 export function VersionHistory() {
   const [versions, setVersions] = useState<ProfileVersion[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   async function fetchVersions() {
     try {
       const res = await fetch("/api/profile/versions");
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json() as { versions: ProfileVersion[] };
-      setVersions(json.versions || []);
+      if (!Array.isArray(json.versions)) throw new Error("Invalid versions response");
+      setVersions(json.versions);
+      setLoadFailed(false);
     } catch (err) {
       console.error("Failed to load versions:", err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -45,6 +50,12 @@ export function VersionHistory() {
   useEffect(() => {
     void fetchVersions();
   }, []);
+
+  const retryLoad = () => {
+    if (loading) return;
+    setLoading(true);
+    void fetchVersions();
+  };
 
   const handleRollback = async (versionId: string) => {
     if (!confirm("Are you sure you want to restore this version of your profile? Current draft progress may be overwritten.")) {
@@ -101,6 +112,31 @@ export function VersionHistory() {
   const toggleExpand = (id: string) => {
     setExpandedId(expandedId === id ? null : id);
   };
+
+  // Checked before loading so Retry stays mounted, and keeps keyboard focus, while it runs.
+  if (loadFailed) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertTitle>Failed to load version history</AlertTitle>
+        <AlertDescription className="gap-3">
+          <p>Your profile versions couldn&apos;t be loaded. Try again, or refresh the page.</p>
+          {/* aria-disabled, not disabled: a disabled button drops focus. */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-disabled={loading}
+            onClick={retryLoad}
+            className="gap-1.5 aria-disabled:opacity-50"
+          >
+            <RefreshCw className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} />
+            {loading ? "Retrying..." : "Retry"}
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
 
   if (loading) {
     return (

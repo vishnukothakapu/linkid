@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { getForwardedIp } from "@/lib/analyticsUtils";
+import { exportDisposition } from "@/lib/exportFilename";
 import { generateResumePDF } from "@/lib/generateResumePDF";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { resolveWorkspaceByUsernameOrAlias } from "@/lib/userLookup";
@@ -70,7 +71,7 @@ export async function GET(
     return new Response(uint8, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${((user.name || user.username) ?? "profile").replace(/\s+/g, "_")}_profile.pdf"`,
+        "Content-Disposition": exportDisposition(user, "pdf"),
         "Cache-Control": "no-store",
         Pragma: "no-cache",
       },

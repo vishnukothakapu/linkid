@@ -52,7 +52,7 @@ const PLATFORM_PATTERNS: Record<Platform, RegExp> = {
     facebook: /^https?:\/\/(www\.)?facebook\.com\/.*$/i,
 
     instagram: /^https?:\/\/(www\.)?instagram\.com\/(?:[A-Za-z0-9._]{1,30}|p\/[A-Za-z0-9_-]+|reel\/[A-Za-z0-9_-]+|reels\/[A-Za-z0-9_-]+)\/?(\?.*)?$/i,
-    discord: /^https?:\/\/(www\.)?discord\.com\/(users\/\d+|invite\/[A-Za-z0-9_-]+)\/?(\?.*)?$/i,
+    discord: /^https?:\/\/(www\.)?(discord\.com\/(users\/\d+|invite\/[A-Za-z0-9_-]+)|discord\.gg\/[A-Za-z0-9_-]+)\/?(\?.*)?$/i,
     twitch: /^https?:\/\/(www\.)?twitch\.tv\/[A-Za-z0-9_]{4,25}\/?(\?.*)?$/i,
     hashnode: /^https?:\/\/([A-Za-z0-9_-]+\.hashnode\.(com|dev)|hashnode\.(com|dev)\/[A-Za-z0-9_@-]+)\/?(\?.*)?$/i,
     devto: /^https?:\/\/(www\.)?dev\.to\/[A-Za-z0-9_-]+\/?(\?.*)?$/i,

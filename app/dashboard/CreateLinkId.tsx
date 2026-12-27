@@ -97,7 +97,7 @@ export default function CreateLinkId({ workspaceId }: { workspaceId?: string }) 
                     "x-csrf-token": csrfToken,
                     ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
                 },
-                body: JSON.stringify({ username }),
+                body: JSON.stringify({ username, ...(workspaceId ? { workspaceId } : {}) }),
             });
             if (!res.ok) {
                 try {

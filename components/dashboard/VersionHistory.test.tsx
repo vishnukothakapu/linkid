@@ -32,13 +32,15 @@ const version = (id: string, name: string) => ({
     createdAt: "2026-01-01T00:00:00.000Z",
 });
 
+const listed = reply(200, { versions: [version("v2", "Bruno"), version("v1", "Alice")] });
 const originalFetch = global.fetch;
+let list: Reply;
 let csrf: Reply;
 let rollback: Reply;
 const fetchMock = jest.fn((url: string) => {
     if (url === "/api/csrf") return csrf();
     if (url.endsWith("/rollback")) return rollback();
-    return reply(200, { versions: [version("v2", "Bruno"), version("v1", "Alice")] })();
+    return list();
 });
 let consoleErrorSpy: jest.SpyInstance;
 
@@ -56,13 +58,14 @@ beforeEach(() => {
     clearCsrfToken();
     sessionStorage.clear();
     fetchMock.mockClear();
+    list = listed;
     csrf = token;
     rollback = restored;
     global.fetch = fetchMock as unknown as typeof fetch;
     window.confirm = jest.fn(() => true);
     const printError = console.error;
     consoleErrorSpy = jest.spyOn(console, "error").mockImplementation((...args) => {
-        if (!isReload(args) && args[0] !== "Rollback error:") printError(...args);
+        if (!isReload(args) && args[0] !== "Rollback error:" && args[0] !== "Failed to load versions:") printError(...args);
     });
 });
 
@@ -195,4 +198,91 @@ it("asks for a refresh when the reload is interrupted", async () => {
     } finally {
         jest.useRealTimers();
     }
+});
+
+const EMPTY = /No past profile versions saved yet/;
+const retryButton = () => screen.getByRole("button", { name: /Retry/ });
+const badJson: Reply = async () => ({ ok: true, status: 200, json: async () => JSON.parse("<html>Sign in</html>") });
+
+async function renderFailed(response: Reply) {
+    list = response;
+    render(<VersionHistory />);
+    await screen.findByRole("alert");
+}
+
+it.each<[string, Reply]>([
+    ["HTTP 500", reply(500, { error: "Failed to get versions" })],
+    ["HTTP 401", reply(401, { error: "Unauthorized" })],
+    ["an HTML 502", htmlReply(502)],
+    ["a network failure", offline],
+    ["a 200 with invalid JSON", badJson],
+    ["a 200 without versions", reply(200, {})],
+    ["a 200 with null versions", reply(200, { versions: null })],
+    ["a 200 with versions that are not a list", reply(200, { versions: {} })],
+])("shows a load error, not an empty history, after %s", async (_case, response) => {
+    await renderFailed(response);
+
+    expect(retryButton()).toBeTruthy();
+    expect(screen.queryByText(EMPTY)).toBeNull();
+    expect(screen.queryByText(/Failed to get versions|Unauthorized|Unexpected token/)).toBeNull();
+});
+
+it("says there are no versions when the list really is empty", async () => {
+    list = reply(200, { versions: [] });
+    render(<VersionHistory />);
+
+    expect(await screen.findByText(EMPTY)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("lists the versions when Retry succeeds", async () => {
+    await renderFailed(offline);
+
+    list = listed;
+    fireEvent.click(retryButton());
+
+    expect(await screen.findByText("Alice")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("keeps the error after a failed Retry, which can be retried again", async () => {
+    await renderFailed(reply(500, {}));
+
+    await act(async () => {
+        fireEvent.click(retryButton());
+    });
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(calls("/versions")).toBe(2);
+
+    list = listed;
+    await act(async () => {
+        fireEvent.click(retryButton());
+    });
+    expect(screen.getByText("Alice")).toBeTruthy();
+    expect(calls("/versions")).toBe(3);
+});
+
+it("keeps focus on Retry while it is pending, and sends one request", async () => {
+    await renderFailed(reply(500, {}));
+    const button = retryButton();
+    button.focus();
+
+    let finish = () => {};
+    list = () => new Promise((resolve) => {
+        finish = () => resolve(reply(500, {})());
+    });
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    expect(screen.getByRole("button", { name: "Retrying..." })).toBe(button);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button).toHaveProperty("disabled", false);
+    expect(document.activeElement).toBe(button);
+    expect(calls("/versions")).toBe(2);
+    expect(screen.queryByText(EMPTY)).toBeNull();
+
+    await act(async () => finish());
+    expect(screen.getByRole("button", { name: "Retry" })).toBe(button);
+    expect(button.getAttribute("aria-disabled")).not.toBe("true");
+    expect(document.activeElement).toBe(button);
 });

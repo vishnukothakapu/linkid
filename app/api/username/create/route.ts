@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { validateUsername } from "@/lib/validations/username";
 import { resolveActiveWorkspace } from "@/lib/workspace";
+import { lockProfileUsername, lockProfileWorkspace } from "@/lib/profileWorkflow";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 
 import { getServerSession } from "next-auth";
