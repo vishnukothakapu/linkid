@@ -106,13 +106,14 @@ test("returns 429 with Retry-After when the limiter rejects", async () => {
 
 async function dispositionFor(name: string) {
     allowed = true;
-    workspace.members = [{ user: { name, image: null } }];
+    workspace.name = name;
+    workspace.members = [{ user: { name: "Old Name", image: null } }];
     const res = await GET(makeRequest(), context);
     assert.equal(res.status, 200);
     return res.headers.get("content-disposition") ?? "";
 }
 
-test("names the file after a non-Latin owner name", async () => {
+test("names the file after a non-Latin profile name", async () => {
     const header = await dispositionFor("देवांग शर्मा");
     const encoded = header.match(/filename\*=UTF-8''(.+)$/)?.[1] ?? "";
 
@@ -120,6 +121,6 @@ test("names the file after a non-Latin owner name", async () => {
     assert.match(header, /^attachment; filename="alice_profile\.pdf";/);
 });
 
-test("keeps the plain header for a Latin owner name", async () => {
+test("keeps the plain header for a Latin profile name", async () => {
     assert.equal(await dispositionFor("Ada Lovelace"), 'attachment; filename="Ada_Lovelace_profile.pdf"');
 });
