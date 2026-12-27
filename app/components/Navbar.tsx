@@ -170,6 +170,8 @@ export function Navbar() {
                         <ThemeToggle />
                         <button
                             onClick={() => setMobileOpen((o) => !o)}
+                            aria-expanded={mobileOpen}
+                            aria-controls="mobile-navigation"
                             aria-label={mobileOpen ? "Close menu" : "Open menu"}
                             className="flex h-9 w-9 items-center justify-center rounded-full border bg-background/50 text-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-muted"
                         >
@@ -180,6 +182,8 @@ export function Navbar() {
 
                 {/* Mobile dropdown — floats below the pill */}
                 <div
+                    id="mobile-navigation"
+                    inert={!mobileOpen}
                     className={`mt-2 overflow-hidden rounded-2xl border transition-all duration-300 ease-in-out md:hidden ${
                         mobileOpen
                             ? "max-h-80 border-border opacity-100 shadow-lg"
