@@ -39,6 +39,7 @@ export function ResumeCard({ initialResumeUrl, initialDownloadCount }: ResumeCar
     }, [initialDownloadCount]);
 
     async function handleSave() {
+        if (!isDirty || saving || loading) return;
         if (resumeUrl.trim() && !isUrlValid(resumeUrl.trim())) {
             toast.error("Please enter a valid URL (must end with .pdf, .doc, or .docx)");
             return;
@@ -202,7 +203,7 @@ export function ResumeCard({ initialResumeUrl, initialDownloadCount }: ResumeCar
                     )}
                     <Button
                         onClick={handleSave}
-                        disabled={saving || loading || (!isDirty && !!originalUrl)}
+                        disabled={saving || loading || !isDirty}
                         className="sm:w-auto"
                     >
                         {saving ? "Saving..." : "Save Resume URL"}

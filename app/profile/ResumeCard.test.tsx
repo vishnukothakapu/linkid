@@ -170,3 +170,23 @@ describe("ResumeCard when the page data refreshes", () => {
         expect(urlInput()).toHaveValue(NEW_URL);
     });
 });
+
+it("only enables saving a changed resume URL", () => {
+    renderCard(null);
+    const save = screen.getByRole("button", { name: "Save Resume URL" });
+    expect(save).toBeDisabled();
+    typeUrl("   ");
+    expect(save).toBeDisabled();
+    typeUrl(NEW_URL);
+    expect(save).toBeEnabled();
+    typeUrl("");
+    expect(save).toBeDisabled();
+});
+
+it("allows clearing an existing resume", () => {
+    renderCard(SAVED_URL);
+    const save = screen.getByRole("button", { name: "Save Resume URL" });
+    expect(save).toBeDisabled();
+    typeUrl("");
+    expect(save).toBeEnabled();
+});
