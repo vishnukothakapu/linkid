@@ -4,7 +4,7 @@ import { test, before, after } from "node:test";
 let redisModule: typeof import("@/lib/redis");
 
 before(async () => {
-    redisModule = await import("./redis.ts");
+    redisModule = await import("./redis");
 });
 
 test("isRedisConfigured returns false when no Redis environment variables are set", () => {

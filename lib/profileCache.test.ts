@@ -94,7 +94,7 @@ mock.module("@upstash/redis", {
 let profileCache: any;
 
 before(async () => {
-    profileCache = await import("./profileCache.ts");
+    profileCache = await import("./profileCache");
 });
 
 after(() => {
