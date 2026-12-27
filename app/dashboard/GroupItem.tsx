@@ -91,7 +91,7 @@ export function GroupItem({
     const allChildren = group.children || [];
     const children = displayedChildren ?? allChildren;
 
-    // Make the group body a droppable area
+    // Make the whole group a droppable area, so the title bar and collapsed groups accept links too
     const { setNodeRef: setDroppableRef, isOver } = useDroppable({
         id: `group-drop-${group.id}`,
         data: { type: "group", groupId: group.id },
@@ -107,7 +107,7 @@ export function GroupItem({
     }
 
     return (
-        <div className={`rounded-xl border transition-colors bg-card text-card-foreground shadow-sm overflow-hidden mb-3 ${isOver ? "border-primary ring-1 ring-primary/50" : "hover:border-primary/50"}`}>
+        <div ref={setDroppableRef} className={`rounded-xl border transition-colors bg-card text-card-foreground shadow-sm overflow-hidden mb-3 ${isOver ? "border-primary ring-1 ring-primary/50" : "hover:border-primary/50"}`}>
             {/* Group header */}
             <div className="flex items-center gap-3 p-3 bg-muted/30 border-b">
                 <div
@@ -250,7 +250,6 @@ export function GroupItem({
             {/* Group children */}
             {(expanded || isSearching) && (
                 <div
-                    ref={setDroppableRef}
                     className={`p-3 space-y-3 min-h-[48px] transition-colors rounded-b-lg ${
                         isOver ? "bg-primary/5" : ""
                     } ${children.length === 0 ? "flex items-center justify-center" : ""}`}
