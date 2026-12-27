@@ -29,14 +29,16 @@ import { POPULAR_PLATFORMS } from "@/lib/platformHelpers";
 export default function AddLinkBox({
     onAdded,
     onCancel,
+    initialPlatform = "",
 }: {
     onAdded: (link: ProfileLink) => void;
+    initialPlatform?: string;
     onCancel?: () => void;
 }) {
     const [url, setUrl] = useState("");
     const [label, setLabel] = useState("");
     const [alias, setAlias] = useState("");
-    const [platform, setPlatform] = useState("");
+    const [platform, setPlatform] = useState(initialPlatform);
     const [loading, setLoading] = useState(false);
     const [showAdvanced, setShowAdvanced] = useState(false);
     const [urlError, setUrlError] = useState("");
