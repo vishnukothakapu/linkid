@@ -151,6 +151,22 @@ function findLinkById(links: ProfileLink[], id: string): { link: ProfileLink; pa
     return null;
 }
 
+// A group's sortable wrapper also covers its drop area and child rows.
+export function rankDropTargets<T extends { id: string | number }>(
+    hits: T[], links: ProfileLink[], activeId: string,
+) {
+    const draggingGroup = links.some(link => link.id === activeId && link.isGroup);
+    if (draggingGroup) {
+        return hits.filter(hit => links.some(link => link.id === hit.id));
+    }
+    const zone = hits.find(hit => String(hit.id).startsWith("group-drop-"));
+    if (!zone) return hits;
+    const groupId = String(zone.id).slice("group-drop-".length);
+    const children = links.find(link => link.id === groupId)?.children;
+    const child = hits.find(hit => hit.id !== activeId && children?.some(link => link.id === hit.id));
+    return child ? [child, zone] : [zone];
+}
+
 export function LinksSection({
     username,
     workspaceId = "",
@@ -318,7 +334,7 @@ export function LinksSection({
             }
 
             if (!movingLink) return;
-            movingLink.parentId = targetParentId;
+            movingLink = { ...movingLink, parentId: targetParentId };
 
             // Insert into new location
             if (targetParentId === null) {
@@ -470,7 +486,9 @@ export function LinksSection({
                     onDragStart={handleDragStart}
                     onDragOver={handleDragOver}
                     onDragEnd={handleDragEnd}
-                    collisionDetection={pointerWithin}
+                    collisionDetection={(args) =>
+                        rankDropTargets(pointerWithin(args), localLinks, String(args.active.id))
+                    }
                 >
                     <SortableContext items={topLevelIds} strategy={verticalListSortingStrategy}>
                         <div className="space-y-4">

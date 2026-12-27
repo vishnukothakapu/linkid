@@ -2,7 +2,7 @@ import React from "react";
 import { act, render } from "@testing-library/react";
 import { DndContext } from "@dnd-kit/core";
 import toast from "react-hot-toast";
-import { LinksSection } from "./LinksSection";
+import { LinksSection, rankDropTargets } from "./LinksSection";
 import type { Link } from "@/app/[username]/types/type";
 
 jest.mock("@dnd-kit/core", () => ({
@@ -61,6 +61,19 @@ const links: Link[] = ["a", "b", "c"].map((id, index) => ({
   workspaceId: "workspace",
   createdAt: new Date(),
 }));
+test("nested drops prefer a child, then the group body, over the outer row", () => {
+  const group = { ...links[0], id: "social", isGroup: true, children: [links[1]] };
+  const items = [group, links[2]];
+  const wrapper = { id: group.id };
+  const zone = { id: "group-drop-social" };
+  const child = { id: links[1].id };
+  expect(rankDropTargets([wrapper, zone], items, links[2].id)[0]).toBe(zone);
+  expect(rankDropTargets([wrapper, zone, child], items, links[2].id)[0]).toBe(child);
+  expect(rankDropTargets([child, wrapper, zone], items, child.id)[0]).toBe(zone);
+  expect(rankDropTargets([zone, child, wrapper], items, group.id)).toEqual([wrapper]);
+  expect(rankDropTargets([wrapper], items, links[2].id)).toEqual([wrapper]);
+});
+
 const handlers = () =>
   (DndContext as unknown as jest.Mock).mock.calls.at(-1)[0];
 
