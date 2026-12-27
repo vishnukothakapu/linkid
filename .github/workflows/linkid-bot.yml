@@ -1,0 +1,231 @@
+name: LinkID Bot
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: linkid-bot-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  commands:
+    if: |
+      startsWith(github.event.comment.body, '/') &&
+      github.event.comment.user.type == 'User'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Process bot commands
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { issue, comment } = context.payload;
+
+            const number = issue.number;
+            const user = comment.user.login.toLowerCase();
+            const body = comment.body.trim();
+            const isPR = Boolean(issue.pull_request);
+
+            // Configure trusted contributors here.
+            const maintainers = [
+              "vishnukothakapu"
+            ];
+
+            const reviewers = [
+              "vishnukothakapu"
+            ];
+
+            const approvers = [
+              "vishnukothakapu"
+            ];
+
+            const isMaintainer = maintainers.includes(user);
+            const isReviewer = reviewers.includes(user);
+            const isApprover = approvers.includes(user);
+
+            const params = {
+              owner,
+              repo,
+              issue_number: number
+            };
+
+            const reply = async (message) => {
+              await github.rest.issues.createComment({
+                ...params,
+                body: message
+              });
+            };
+
+            const addLabel = async (label) => {
+              await github.rest.issues.addLabels({
+                ...params,
+                labels: [label]
+              });
+            };
+
+            const removeLabel = async (label) => {
+              try {
+                await github.rest.issues.removeLabel({
+                  ...params,
+                  name: label
+                });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            };
+
+            const denied = async () => {
+              await reply(
+                `@${user}, you do not have permission to use this command.`
+              );
+            };
+
+            const { data: current } =
+              await github.rest.issues.get(params);
+
+            if (current.state !== "open") return;
+
+            // HELP
+            if (body === "/help") {
+              return reply([
+                "## 🤖 LinkID Bot",
+                "",
+                "| Command | Description |",
+                "|---|---|",
+                "| `/assign` | Claim an available issue |",
+                "| `/unassign` | Release your assignment |",
+                "| `/assign @username` | Assign a contributor |",
+                "| `/unassign @username` | Remove a contributor |",
+                "| `/lgtm` | Mark PR as reviewed |",
+                "| `/lgtm cancel` | Remove LGTM |",
+                "| `/approve` | Approve a PR with a label |",
+                "| `/approve cancel` | Remove approval |",
+                "| `/hold` | Mark PR as on hold |",
+                "| `/hold cancel` | Remove hold |",
+                "",
+                "Please follow the contribution guidelines."
+              ].join("\n"));
+            }
+
+            // ASSIGN AND UNASSIGN
+            const assignment = body.match(
+              /^\/(assign|unassign)(?:\s+@([a-zA-Z0-9-]+))?$/
+            );
+
+            if (assignment) {
+              if (isPR) return;
+
+              const command = assignment[1];
+              const target = (assignment[2] || user).toLowerCase();
+
+              if (target !== user && !isMaintainer) {
+                return denied();
+              }
+
+              const assigned = current.assignees.some(
+                a => a.login.toLowerCase() === target
+              );
+
+              if (command === "assign") {
+                const selfAssignable = current.labels.some(
+                  label => label.name === "self-assignable"
+                );
+
+                if (!isMaintainer && !selfAssignable) {
+                  return reply(
+                    `@${user}, please wait for maintainer assignment.`
+                  );
+                }
+
+                if (current.assignees.length > 0) {
+                  return reply(
+                    `@${user}, this issue is already assigned.`
+                  );
+                }
+
+                const { data: updated } =
+                  await github.rest.issues.addAssignees({
+                    ...params,
+                    assignees: [target]
+                  });
+
+                if (!updated.assignees.some(
+                  a => a.login.toLowerCase() === target
+                )) {
+                  return reply(
+                    `Unable to assign @${target}. Please check assignment eligibility.`
+                  );
+                }
+
+                return reply(
+                  `✅ Assigned to @${target}.\n\n` +
+                  `Please follow our [contribution guidelines]` +
+                  `(https://github.com/${owner}/${repo}/blob/main/CONTRIBUTING.md). ` +
+                  `Happy coding! 🚀`
+                );
+              }
+
+              if (command === "unassign") {
+                if (!assigned) {
+                  return reply(`@${target} is not assigned.`);
+                }
+
+                await github.rest.issues.removeAssignees({
+                  ...params,
+                  assignees: [target]
+                });
+
+                return reply(
+                  `✅ Removed @${target} from this issue.`
+                );
+              }
+            }
+
+            // PR COMMANDS
+            if (!isPR) return;
+
+            const isAuthor =
+              current.user.login.toLowerCase() === user;
+
+            if (body === "/lgtm" || body === "/lgtm cancel") {
+              if (!isReviewer || isAuthor) return denied();
+
+              if (body === "/lgtm") {
+                await addLabel("lgtm");
+                return reply(`✅ LGTM by @${user}.`);
+              }
+
+              await removeLabel("lgtm");
+              return reply(`LGTM removed by @${user}.`);
+            }
+
+            if (body === "/approve" || body === "/approve cancel") {
+              if (!isApprover || isAuthor) return denied();
+
+              if (body === "/approve") {
+                await addLabel("approved");
+                return reply(`✅ Approved by @${user}.`);
+              }
+
+              await removeLabel("approved");
+              return reply(`Approval removed by @${user}.`);
+            }
+
+            if (body === "/hold" || body === "/hold cancel") {
+              if (!isMaintainer) return denied();
+
+              if (body === "/hold") {
+                await addLabel("do-not-merge/hold");
+                return reply(`⛔ PR placed on hold by @${user}.`);
+              }
+
+              await removeLabel("do-not-merge/hold");
+              return reply(`✅ Hold removed by @${user}.`);
+            }
