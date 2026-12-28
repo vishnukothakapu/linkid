@@ -215,6 +215,15 @@ export default function DashboardClient({
     }
 
     async function updateVisibility(id: string, isPublic: boolean) {
+        try {
+            await saveVisibility(id, isPublic);
+            toast.success(isPublic ? "Link set to public" : "Link set to private");
+        } catch {
+            toast.error("Unable to update visibility");
+        }
+    }
+
+    async function saveVisibility(id: string, isPublic: boolean, signal?: AbortSignal) {
         const csrfToken = await getCsrfToken();
 
         const response = await fetch(`/api/links/${id}`, {
@@ -225,14 +234,11 @@ export default function DashboardClient({
                 "x-workspace-id": workspaceId,
             },
             body: JSON.stringify({ isPublic }),
+            signal,
         });
 
-        if (!response.ok) {
-            toast.error("Unable to update visibility");
-            return;
-        }
-
-        toast.success(isPublic ? "Link set to public" : "Link set to private");
+        if (!response.ok) throw new Error("Unable to update visibility");
+        if (signal?.aborted) return;
 
         setLinks((prev) =>
             prev.map((l) => {
@@ -636,6 +642,7 @@ async function deleteLink(id: string) {
                             onAddGroup={addGroup}
                             onUpdate={updateLink}
                             onToggleVisibility={updateVisibility}
+                            onSaveVisibility={saveVisibility}
                             onDelete={deleteLink}
                             onDeleteGroup={deleteGroup}
                             onRenameGroup={renameGroup}
