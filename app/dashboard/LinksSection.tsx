@@ -212,6 +212,8 @@ export function LinksSection({
     const mountedRef = React.useRef(true);
     React.useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; pendingPayloadRef.current = null; }; }, []);
     const isReorderingRef = React.useRef(false);
+    // The list as it was before the active drag, without the drag's live preview.
+    const dragStartLinksRef = React.useRef<ProfileLink[] | null>(null);
     const inFlightRef = React.useRef(false);
     const pendingPayloadRef = React.useRef<{ baseRevision: number; orderedIds: string[]; groupOrders: Record<string, string[]> } | null>(null);
 
@@ -264,6 +266,7 @@ export function LinksSection({
                 if (!mountedRef.current) return;
                 revisionRef.current = data.revision;
                 updateLocalLinks(data.links || []);
+                if (dragStartLinksRef.current) dragStartLinksRef.current = data.links || [];
                 onReorder(data.links || [], data.revision);
             } catch {
                 toast.error("Could not refresh the link order. Reload this page before dragging again.");
@@ -288,8 +291,6 @@ export function LinksSection({
         debouncedSave();
     }, [debouncedSave, onReorder, updateLocalLinks]);
 
-    const dragStartOrderRef = React.useRef<string | null>(null);
-
     // For links the whole group is one drop target. If the group's own sortable item also
     // reacted to links, it would slide away to swap places with the link being dropped on it.
     const detectCollisions = React.useCallback<CollisionDetection>((args) => {
@@ -307,7 +308,7 @@ export function LinksSection({
 
     const handleDragStart = React.useCallback((event: DragStartEvent) => {
         if (searchQuery.trim()) return;
-        dragStartOrderRef.current = JSON.stringify(buildReorderPayload(localLinksRef.current));
+        dragStartLinksRef.current = localLinksRef.current;
         setActiveId(String(event.active.id));
     }, [searchQuery]);
 
@@ -396,12 +397,19 @@ export function LinksSection({
 
     const handleDragCancel = React.useCallback(() => {
         setActiveId(null);
-        updateLocalLinks(links);
-    }, [links, updateLocalLinks]);
+        const linksBeforeDrag = dragStartLinksRef.current;
+        dragStartLinksRef.current = null;
+        if (!linksBeforeDrag) return;
+        updateLocalLinks(linksBeforeDrag);
+        // An earlier save that finished during this drag may have given the parent the preview.
+        onReorder(linksBeforeDrag);
+    }, [onReorder, updateLocalLinks]);
 
     const handleDragEnd = React.useCallback(
         (event: DragEndEvent) => {
             setActiveId(null);
+            const linksBeforeDrag = dragStartLinksRef.current;
+            dragStartLinksRef.current = null;
             if (searchQuery.trim()) return;
 
             const activeIdStr = String(event.active.id);
@@ -430,7 +438,8 @@ export function LinksSection({
 
             // Compare with the order at the start of the drag. A link that just moved into a group
             // sits under the pointer, so "dropped on itself" does not mean that nothing changed.
-            if (JSON.stringify(buildReorderPayload(newList)) !== dragStartOrderRef.current) {
+            const orderOf = (items: ProfileLink[] | null) => items && JSON.stringify(buildReorderPayload(items));
+            if (orderOf(newList) !== orderOf(linksBeforeDrag)) {
                 triggerReorder(newList);
             }
         },
