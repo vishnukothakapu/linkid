@@ -1,0 +1,225 @@
+/*CSS of the Tour Cards*/
+.driver-popover.linkid-tour-popover,
+.driver-popover {
+  max-width: 340px !important;
+  padding: 20px 22px 18px !important;
+  border-radius: 1.25rem !important;
+  border: 1px solid rgba(139, 92, 246, 0.55) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(22, 16, 40, 0.94) 0%,
+    rgba(12, 10, 22, 0.96) 100%
+  ) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  color: #f4f4f5 !important;
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.78),
+    0 0 28px -4px rgba(124, 58, 237, 0.45),
+    inset 0 1px 0 rgba(221, 214, 254, 0.28) !important;
+}
+
+.driver-popover.linkid-tour-popover *,
+.driver-popover * {
+  font-family: var(--font-family), ui-sans-serif, system-ui, sans-serif !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-title,
+.driver-popover .driver-popover-title {
+  font-size: 1.15rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.3 !important;
+  background: linear-gradient(120deg, #ffffff 0%, #e9d5ff 45%, #a78bfa 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  filter: drop-shadow(0 0 10px rgba(167, 139, 250, 0.4)) !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-description,
+.driver-popover .driver-popover-description {
+  margin-top: 8px !important;
+  font-size: 0.9rem !important;
+  line-height: 1.55 !important;
+  color: #d4d4d8 !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-close-btn,
+.driver-popover .driver-popover-close-btn {
+  top: 12px !important;
+  right: 12px !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 9999px !important;
+  color: #a1a1aa !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: background-color 0.2s ease, color 0.2s ease !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-close-btn:hover,
+.driver-popover .driver-popover-close-btn:hover {
+  background: rgba(139, 92, 246, 0.24) !important;
+  color: #f5f3ff !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-footer,
+.driver-popover .driver-popover-footer {
+  margin-top: 18px !important;
+  align-items: center !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-progress-text,
+.driver-popover .driver-popover-progress-text {
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  color: #c4b5fd !important;
+  letter-spacing: 0.02em !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-footer button,
+.driver-popover .driver-popover-footer button {
+  border-radius: 0.65rem !important;
+  padding: 7px 14px !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  text-shadow: none !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-prev-btn,
+.driver-popover .driver-popover-prev-btn {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(167, 139, 250, 0.32) !important;
+  color: #e4e4e7 !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-prev-btn:hover:not(:disabled),
+.driver-popover .driver-popover-prev-btn:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.22) !important;
+  border-color: rgba(167, 139, 250, 0.6) !important;
+  color: #ffffff !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-prev-btn:disabled,
+.driver-popover .driver-popover-prev-btn:disabled {
+  opacity: 0.4 !important;
+  cursor: not-allowed !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-next-btn,
+.driver-popover .driver-popover-next-btn {
+  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%) !important;
+  border: 1px solid rgba(196, 181, 253, 0.45) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 6px 18px -4px rgba(124, 58, 237, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-next-btn:hover,
+.driver-popover .driver-popover-next-btn:hover {
+  background: linear-gradient(135deg, #8b5cf6 0%, #818cf8 100%) !important;
+  box-shadow:
+    0 8px 22px -4px rgba(139, 92, 246, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-arrow-side-left.driver-popover-arrow,
+.driver-popover .driver-popover-arrow-side-left.driver-popover-arrow {
+  border-left-color: rgba(139, 92, 246, 0.6) !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-arrow-side-right.driver-popover-arrow,
+.driver-popover .driver-popover-arrow-side-right.driver-popover-arrow {
+  border-right-color: rgba(139, 92, 246, 0.6) !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-arrow-side-top.driver-popover-arrow,
+.driver-popover .driver-popover-arrow-side-top.driver-popover-arrow {
+  border-top-color: rgba(139, 92, 246, 0.6) !important;
+}
+
+.driver-popover.linkid-tour-popover .driver-popover-arrow-side-bottom.driver-popover-arrow,
+.driver-popover .driver-popover-arrow-side-bottom.driver-popover-arrow {
+  border-bottom-color: rgba(139, 92, 246, 0.6) !important;
+}
+
+html:not(.dark) .driver-popover.linkid-tour-popover,
+html:not(.dark) .driver-popover {
+  border: 1px solid rgba(139, 92, 246, 0.45) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.94),
+    rgba(245, 243, 255, 0.9)
+  ) !important;
+  color: #18181b !important;
+  box-shadow:
+    0 20px 50px -12px rgba(76, 29, 149, 0.28),
+    0 0 0 1px rgba(167, 139, 250, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-title,
+html:not(.dark) .driver-popover .driver-popover-title {
+  background: linear-gradient(120deg, #18181b 0%, #6d28d9 55%, #4f46e5 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  filter: none !important;
+}
+
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-description,
+html:not(.dark) .driver-popover .driver-popover-description {
+  color: #52525b !important;
+}
+
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-progress-text,
+html:not(.dark) .driver-popover .driver-popover-progress-text {
+  color: #7c3aed !important;
+}
+
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-prev-btn,
+html:not(.dark) .driver-popover .driver-popover-prev-btn {
+  background: rgba(139, 92, 246, 0.08) !important;
+  border: 1px solid rgba(139, 92, 246, 0.32) !important;
+  color: #4c1d95 !important;
+}
+
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-prev-btn:hover:not(:disabled),
+html:not(.dark) .driver-popover .driver-popover-prev-btn:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.16) !important;
+  border-color: rgba(139, 92, 246, 0.55) !important;
+  color: #3b0764 !important;
+}
+
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-close-btn,
+html:not(.dark) .driver-popover .driver-popover-close-btn {
+  color: #71717a !important;
+}
+
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-close-btn:hover,
+html:not(.dark) .driver-popover .driver-popover-close-btn:hover {
+  background: rgba(139, 92, 246, 0.14) !important;
+  color: #4c1d95 !important;
+}
+
+/* Visible keyboard focus indicators for both themes */
+.driver-popover.linkid-tour-popover .driver-popover-close-btn:focus-visible,
+.driver-popover .driver-popover-close-btn:focus-visible,
+.driver-popover.linkid-tour-popover .driver-popover-footer button:focus-visible,
+.driver-popover .driver-popover-footer button:focus-visible {
+  outline: 2px solid #c4b5fd !important;
+  outline-offset: 2px !important;
+}
+
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-close-btn:focus-visible,
+html:not(.dark) .driver-popover .driver-popover-close-btn:focus-visible,
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-footer button:focus-visible,
+html:not(.dark) .driver-popover .driver-popover-footer button:focus-visible {
+  outline: 2px solid #6d28d9 !important;
+  outline-offset: 2px !important;
+}
