@@ -56,6 +56,42 @@ describe("Platform Utilities - Regression Tests", () => {
       assert.strictEqual(link.android, "vnd.youtube://hW9_8k8Gjks");
       assert.strictEqual(link.ios, "https://www.youtube.com/shorts/hW9_8k8Gjks");
     });
+
+    it("should preserve query params on YouTube shorts URLs without double question marks", () => {
+      const link = getDeepLink(PLATFORMS.YOUTUBE, "https://www.youtube.com/shorts/hW9_8k8Gjks?feature=share");
+      assert.strictEqual(link.android, "vnd.youtube://hW9_8k8Gjks?feature=share");
+      assert.strictEqual(link.ios, "https://www.youtube.com/shorts/hW9_8k8Gjks?feature=share");
+    });
+
+    it("should avoid double ? and duplicate v= for youtube.com/watch?v=...", () => {
+      const link = getDeepLink(PLATFORMS.YOUTUBE, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+      assert.strictEqual(link.android, "vnd.youtube://dQw4w9WgXcQ");
+      assert.strictEqual(link.ios, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    });
+
+    it("should preserve extra query params without duplicate v= or double ? on youtube.com/watch", () => {
+      const link = getDeepLink(PLATFORMS.YOUTUBE, "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s&list=PL123");
+      assert.strictEqual(link.android, "vnd.youtube://dQw4w9WgXcQ?t=42s&list=PL123");
+      assert.strictEqual(link.ios, "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s&list=PL123");
+    });
+
+    it("should avoid double ? on youtu.be/ID?t=42", () => {
+      const link = getDeepLink(PLATFORMS.YOUTUBE, "https://youtu.be/dQw4w9WgXcQ?t=42");
+      assert.strictEqual(link.android, "vnd.youtube://dQw4w9WgXcQ?t=42");
+      assert.strictEqual(link.ios, "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42");
+    });
+
+    it("should build clean links for youtu.be/ID without query params", () => {
+      const link = getDeepLink(PLATFORMS.YOUTUBE, "https://youtu.be/dQw4w9WgXcQ");
+      assert.strictEqual(link.android, "vnd.youtube://dQw4w9WgXcQ");
+      assert.strictEqual(link.ios, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    });
+
+    it("should preserve query params cleanly for youtube.com/embed URLs", () => {
+      const link = getDeepLink(PLATFORMS.YOUTUBE, "https://www.youtube.com/embed/dQw4w9WgXcQ?start=42");
+      assert.strictEqual(link.android, "vnd.youtube://www.youtube.com/embed/dQw4w9WgXcQ?start=42");
+      assert.strictEqual(link.ios, "https://www.youtube.com/embed/dQw4w9WgXcQ?start=42");
+    });
   });
 
   // 4. Facebook blocked paths regression tests

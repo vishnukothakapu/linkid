@@ -71,12 +71,18 @@ export function getDeepLink(
       }
 
       case PLATFORMS.YOUTUBE: {
-        if (url.hostname.includes("youtu.be")) {
-          const id = segments[0];
+        const formatVideoLinks = (videoId: string) => {
+          const extraParams = new URLSearchParams(url.searchParams);
+          extraParams.delete("v");
+          const extraQuery = extraParams.toString();
           return {
-            android: `vnd.youtube://${id}${searchParams}`,
-            ios: `https://www.youtube.com/watch?v=${id}${searchParams}`
+            android: `vnd.youtube://${videoId}${extraQuery ? `?${extraQuery}` : ""}`,
+            ios: `https://www.youtube.com/watch?v=${videoId}${extraQuery ? `&${extraQuery}` : ""}`,
           };
+        };
+
+        if (url.hostname.includes("youtu.be")) {
+          return formatVideoLinks(segments[0]);
         }
 
         if (segments[0] === "shorts" && segments[1]) {
@@ -89,10 +95,7 @@ export function getDeepLink(
 
         const videoId = url.searchParams.get("v");
         if (videoId) {
-          return {
-            android: `vnd.youtube://${videoId}${searchParams}`,
-            ios: `https://www.youtube.com/watch?v=${videoId}${searchParams}`,
-          };
+          return formatVideoLinks(videoId);
         }
 
         return {
