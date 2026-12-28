@@ -143,8 +143,17 @@ export function validateUrlBackend(url: string): { valid: true; normalizedUrl: s
             };
         }
 
-        // Sanitize & normalize URL by parsing and stripping trailing slash
-        const normalizedUrl = parsed.toString().replace(/\/$/, "");
+        // Sanitize & normalize URL by parsing and stripping a trailing slash
+        // from the pathname only. Stripping it from the serialized URL would
+        // also delete a meaningful trailing slash at the end of the query
+        // string or fragment (e.g. "?next=/home/").
+        if (parsed.pathname.length > 1 && parsed.pathname.endsWith("/")) {
+            parsed.pathname = parsed.pathname.slice(0, -1);
+        }
+        let normalizedUrl = parsed.toString();
+        if (!parsed.search && !parsed.hash && normalizedUrl.endsWith("/")) {
+            normalizedUrl = normalizedUrl.slice(0, -1);
+        }
 
         return { valid: true, normalizedUrl };
     } catch {
