@@ -45,11 +45,6 @@ const styles = StyleSheet.create({
     fontFamily: "Helvetica-Bold",
     marginBottom: 3,
   },
-  bio: {
-    fontSize: 11,
-    color: "#555555",
-    marginBottom: 3,
-  },
   email: {
     fontSize: 10,
     color: "#1a7f5a",
@@ -128,6 +123,7 @@ export function generateResumePDF({
   links: PrismaLink[];
 }) {
   const displayName = user.name ?? user.username ?? "";
+  const bio = user.bio?.trim();
   const initials = getInitials(displayName);
   const generatedDate = new Date().toLocaleDateString("en-US", {
     month: "long",
@@ -145,15 +141,14 @@ export function generateResumePDF({
           </View>
           <View style={styles.headerInfo}>
             <Text style={styles.name}>{displayName}</Text>
-            {user.bio && <Text style={styles.bio}>{user.bio}</Text>}
             {user.email && <Text style={styles.email}>{user.email}</Text>}
           </View>
         </View>
 
-        {user.bio && (
+        {bio && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>About</Text>
-            <Text style={styles.aboutText}>{user.bio}</Text>
+            <Text style={styles.aboutText}>{bio}</Text>
           </View>
         )}
 
