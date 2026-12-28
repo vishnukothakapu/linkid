@@ -50,7 +50,7 @@ export async function GET(
 
         return NextResponse.json({
             user: {
-                name: owner?.name ?? workspace.name ?? workspace.username ?? "",
+                name: workspace.name?.trim() || owner?.name?.trim() || workspace.username || "",
                 username: workspace.username ?? null,
                 image: owner?.image ?? null,
             },
