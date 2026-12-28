@@ -189,7 +189,37 @@ html:not(.dark) .driver-popover .driver-popover-prev-btn {
   color: #4c1d95 !important;
 }
 
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-prev-btn:hover:not(:disabled),
+html:not(.dark) .driver-popover .driver-popover-prev-btn:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.16) !important;
+  border-color: rgba(139, 92, 246, 0.55) !important;
+  color: #3b0764 !important;
+}
+
 html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-close-btn,
 html:not(.dark) .driver-popover .driver-popover-close-btn {
   color: #71717a !important;
+}
+
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-close-btn:hover,
+html:not(.dark) .driver-popover .driver-popover-close-btn:hover {
+  background: rgba(139, 92, 246, 0.14) !important;
+  color: #4c1d95 !important;
+}
+
+/* Visible keyboard focus indicators for both themes */
+.driver-popover.linkid-tour-popover .driver-popover-close-btn:focus-visible,
+.driver-popover .driver-popover-close-btn:focus-visible,
+.driver-popover.linkid-tour-popover .driver-popover-footer button:focus-visible,
+.driver-popover .driver-popover-footer button:focus-visible {
+  outline: 2px solid #c4b5fd !important;
+  outline-offset: 2px !important;
+}
+
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-close-btn:focus-visible,
+html:not(.dark) .driver-popover .driver-popover-close-btn:focus-visible,
+html:not(.dark) .driver-popover.linkid-tour-popover .driver-popover-footer button:focus-visible,
+html:not(.dark) .driver-popover .driver-popover-footer button:focus-visible {
+  outline: 2px solid #6d28d9 !important;
+  outline-offset: 2px !important;
 }
