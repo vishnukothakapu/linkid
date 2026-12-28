@@ -2,11 +2,13 @@ import {
   Document,
   Page,
   View,
+  Image as PdfImage,
   StyleSheet,
 } from "@react-pdf/renderer";
 import type { Link as PrismaLink } from "@prisma/client";
 import type { PublicProfileUser } from "@/lib/buildVCard";
 import { cleanPdfText, graphemes, Link as PdfLink, Text } from "@/lib/pdfFonts";
+import type { ResolvedPdfAvatar } from "@/lib/resolvePdfAvatar";
 
 const styles = StyleSheet.create({
   page: {
@@ -30,6 +32,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginRight: 16,
+  },
+  avatarImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    marginRight: 16,
+    objectFit: "cover",
   },
   avatarText: {
     color: "#ffffff",
@@ -118,9 +127,11 @@ function getInitials(name: string): string {
 export function generateResumePDF({
   user,
   links,
+  avatar = null,
 }: {
   user: PublicProfileUser;
   links: PrismaLink[];
+  avatar?: ResolvedPdfAvatar | null;
 }) {
   const displayName = user.name ?? user.username ?? "";
   const bio = user.bio?.trim();
@@ -136,9 +147,13 @@ export function generateResumePDF({
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials}</Text>
-          </View>
+          {avatar ? (
+            <PdfImage src={avatar} style={styles.avatarImage} />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initials}</Text>
+            </View>
+          )}
           <View style={styles.headerInfo}>
             <Text style={styles.name}>{displayName}</Text>
             {user.email && <Text style={styles.email}>{user.email}</Text>}

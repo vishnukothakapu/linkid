@@ -3,6 +3,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { getForwardedIp } from "@/lib/analyticsUtils";
 import { exportDisposition } from "@/lib/exportFilename";
 import { generateResumePDF } from "@/lib/generateResumePDF";
+import { resolvePdfAvatar } from "@/lib/resolvePdfAvatar";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { resolveWorkspaceByUsernameOrAlias } from "@/lib/userLookup";
 
@@ -60,10 +61,13 @@ export async function GET(
       email: null,
     };
 
+    const avatar = await resolvePdfAvatar(user.image);
+
     const buffer = await renderToBuffer(
       generateResumePDF({
         user,
         links: workspace.links,
+        avatar,
       }),
     );
     const uint8 = new Uint8Array(buffer);
