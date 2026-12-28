@@ -1,11 +1,11 @@
 import {
   Document,
   Page,
-  Text,
   View,
   StyleSheet,
 } from "@react-pdf/renderer";
 import type { UserAnalyticsSummary } from "@/lib/analytics";
+import { Text } from "@/lib/pdfFonts";
 
 const styles = StyleSheet.create({
   page: {
@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 22,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     marginBottom: 3,
   },
   subtitle: {
@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 11,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     color: "#888888",
     textTransform: "uppercase",
     letterSpacing: 1,
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   },
   totalValue: {
     fontSize: 20,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     color: "#1a7f5a",
   },
   tableHeader: {
@@ -88,13 +88,13 @@ const styles = StyleSheet.create({
   },
   headerText: {
     fontSize: 9,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     color: "#888888",
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   linkLabel: {
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     color: "#1a1a1a",
   },
   linkUrl: {
