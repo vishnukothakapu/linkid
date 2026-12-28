@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { test, before, after } from "node:test";
+import { test, before } from "node:test";
 
 let redisModule: typeof import("@/lib/redis");
 
 before(async () => {
-    redisModule = await import("./redis.ts");
+    redisModule = await import("./redis");
 });
 
 test("isRedisConfigured returns false when no Redis environment variables are set", () => {

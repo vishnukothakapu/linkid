@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { mock, test, before, after } from "node:test";
-import zlib from "node:zlib";
 
 // ── In-memory fake of the @upstash/redis client ───────────────────────────────
 
@@ -94,7 +93,7 @@ mock.module("@upstash/redis", {
 let profileCache: any;
 
 before(async () => {
-    profileCache = await import("./profileCache.ts");
+    profileCache = await import("./profileCache");
 });
 
 after(() => {
