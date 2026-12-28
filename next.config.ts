@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/export/resume": ["./assets/resume-fonts/*.woff"],
+    "/api/export/resume/*": ["./assets/resume-fonts/*.woff"],
+  },
   images: {
     remotePatterns: [
       {

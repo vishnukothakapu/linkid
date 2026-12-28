@@ -1,5 +1,6 @@
 import {
   Document,
+  Font,
   Page,
   Text,
   View,
@@ -8,11 +9,30 @@ import {
 } from "@react-pdf/renderer";
 import type { Link as PrismaLink } from "@prisma/client";
 import type { PublicProfileUser } from "@/lib/buildVCard";
+import path from "node:path";
+
+const fontDir = path.join(process.cwd(), "assets", "resume-fonts");
+for (const family of ["NotoSans", "NotoSansSC"]) {
+  const weights = family === "NotoSansSC" ? [400] : [400, 700];
+  Font.register({
+    family,
+    fonts: weights.map(fontWeight => ({
+      fontWeight,
+      src: path.join(fontDir, `${family}-${fontWeight}.woff`),
+    })),
+  });
+}
+
+// React PDF loads every font in the fallback list, even for a single word.
+function resumeFonts(text: string) {
+  const families = ["NotoSans"];
+  if (/[\p{Script=Han}\u3000-\u303f\uff01-\uff60]/u.test(text)) families.push("NotoSansSC");
+  return families;
+}
 
 const styles = StyleSheet.create({
   page: {
     padding: 40,
-    fontFamily: "Helvetica",
     fontSize: 11,
     color: "#1a1a1a",
   },
@@ -35,14 +55,14 @@ const styles = StyleSheet.create({
   avatarText: {
     color: "#ffffff",
     fontSize: 20,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
   },
   headerInfo: {
     flex: 1,
   },
   name: {
     fontSize: 22,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     marginBottom: 3,
   },
   bio: {
@@ -59,7 +79,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 11,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     color: "#888888",
     textTransform: "uppercase",
     letterSpacing: 1,
@@ -81,7 +101,7 @@ const styles = StyleSheet.create({
   platformName: {
     width: 100,
     fontSize: 11,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     color: "#1a1a1a",
   },
   arrow: {
@@ -111,13 +131,13 @@ const styles = StyleSheet.create({
 });
 
 function getInitials(name: string): string {
+  const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
   return name
     .split(/\s+/)
     .filter(Boolean)
-    .map((part) => part[0].toUpperCase())
-    .join("")
-    .toLocaleUpperCase()
-    .slice(0, 2);
+    .slice(0, 2)
+    .map(part => segmenter.segment(part).containing(0)?.segment.toUpperCase())
+    .join("");
 }
 
 export function generateResumePDF({
@@ -135,10 +155,14 @@ export function generateResumePDF({
   });
 
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL?.replace(/\/+$/, "") || "http://localhost:3000";
+  const fontFamily = resumeFonts([
+    displayName, user.bio, user.email, user.username, baseUrl,
+    ...links.flatMap(link => [link.platform, link.url]),
+  ].join(" "));
 
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
+      <Page size="A4" style={[styles.page, { fontFamily }]}>
         <View style={styles.header}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{initials}</Text>
