@@ -172,7 +172,15 @@ export function slugifyPlatform(label: string | null | undefined): string {
     if (!label) return "";
     return label
         .toLowerCase()
+        // Decompose accented letters (é -> e + combining accent) and drop the
+        // combining marks, so "Café" becomes "cafe" instead of "caf".
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
         .trim()
         .replace(/\s+/g, "-")
-        .replace(/[^a-z0-9-]/g, "");
+        .replace(/[^a-z0-9-]/g, "")
+        // "My -- Blog" must not become "my----blog", and a slug must not
+        // start or end with a hyphen.
+        .replace(/-+/g, "-")
+        .replace(/^-+|-+$/g, "");
 }

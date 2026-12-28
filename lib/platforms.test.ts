@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { validatePlatformUrl, isKnownPlatform, detectPlatform } from "@/lib/platforms";
+import { validatePlatformUrl, isKnownPlatform, detectPlatform, slugifyPlatform } from "@/lib/platforms";
 import { PLATFORMS } from "@/lib/constants";
 
 // --- isKnownPlatform ---
@@ -253,4 +253,26 @@ test("validatePlatformUrl rejects HackerRank URLs without a username", () => {
 test("detectPlatform identifies HackerRank URLs", () => {
     assert.equal(detectPlatform("https://www.hackerrank.com/profile/username"), "hackerrank");
     assert.equal(detectPlatform("https://hackerrank.com/username"), "hackerrank");
+});
+
+// --- slugifyPlatform (#1017) ---
+
+test("slugifyPlatform collapses repeated hyphens and trims edge hyphens", () => {
+    assert.equal(slugifyPlatform("My -- Blog"), "my-blog");
+    assert.equal(slugifyPlatform("--x--"), "x");
+    assert.equal(slugifyPlatform("  Hello   World  "), "hello-world");
+    assert.equal(slugifyPlatform("C++ & Rust"), "c-rust");
+});
+
+test("slugifyPlatform preserves accented letters instead of dropping them", () => {
+    assert.equal(slugifyPlatform("Café"), "cafe");
+    assert.equal(slugifyPlatform("Café Déjà"), "cafe-deja");
+    assert.equal(slugifyPlatform("Naïve Résumé"), "naive-resume");
+});
+
+test("slugifyPlatform returns empty string for empty or symbol-only labels", () => {
+    assert.equal(slugifyPlatform(""), "");
+    assert.equal(slugifyPlatform(null), "");
+    assert.equal(slugifyPlatform(undefined), "");
+    assert.equal(slugifyPlatform("!!!"), "");
 });

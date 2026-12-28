@@ -10,6 +10,7 @@ import { resolveActiveWorkspace } from "@/lib/workspace";
 import {
     detectPlatform,
     validatePlatformUrl,
+    slugifyPlatform,
 } from "@/lib/platforms";
 import { PLATFORMS } from "@/lib/constants";
 import { nestLinks } from "@/lib/linkTree";
@@ -159,11 +160,7 @@ export async function POST(req: NextRequest) {
         }
 
         finalLabel = customLabel;
-        finalPlatform = customLabel
-            .toLowerCase()
-            .trim()
-            .replace(/\s+/g, "-")
-            .replace(/[^a-z0-9-]/g, "");
+        finalPlatform = slugifyPlatform(customLabel);
 
         if (!finalPlatform) {
             return NextResponse.json(
