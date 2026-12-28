@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
     Copy,
+    CopyPlus,
     Check,
     CheckCircle2,
     CalendarX,
@@ -35,6 +36,7 @@ import {
 import { formatLabel, POPULAR_PLATFORMS } from "@/lib/platformHelpers";
 import { PLATFORMS } from "@/lib/constants";
 export function LinkItem({
+    onTemplate,
     dragListeners,
     dragAttributes,
     link,
@@ -46,6 +48,7 @@ export function LinkItem({
     dragListeners?: SyntheticListenerMap;
     dragAttributes?: DraggableAttributes;
     link: ProfileLink;
+    onTemplate?: (link: ProfileLink) => void;
     username: string;
     onUpdate: (id: string, url: string, label?: string, platform?: string, startDate?: Date | null, endDate?: Date | null, pinCode?: string | null, isSocialIcon?: boolean) => Promise<boolean>;
     onToggleVisibility: (id: string, isPublic: boolean) => Promise<void>;
@@ -213,6 +216,15 @@ export function LinkItem({
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0 ml-10 sm:ml-0">
+                    {onTemplate && (
+                        <Button type="button" size="icon" variant="ghost"
+                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                            title="Use as template"
+                            aria-label={`Use ${link.label || link.platform} as template`}
+                            onClick={() => onTemplate(link)}>
+                            <CopyPlus className="h-4 w-4" />
+                        </Button>
+                    )}
                     <Button
                         size="icon"
                         variant="ghost"

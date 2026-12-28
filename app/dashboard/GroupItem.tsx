@@ -61,6 +61,7 @@ function SortableChildWrapper({
 export function GroupItem({
     group,
     displayedChildren,
+    onTemplate,
     isSearching = false,
     username,
     dragListeners,
@@ -73,6 +74,7 @@ export function GroupItem({
 }: {
     group: ProfileLink;
     displayedChildren?: ProfileLink[];
+    onTemplate?: (link: ProfileLink) => void;
     isSearching?: boolean;
     username: string;
     dragListeners?: SyntheticListenerMap;
@@ -263,6 +265,7 @@ export function GroupItem({
                             {children.map((link) => (
                                 <SortableChildWrapper key={link.id} link={link} disabled={isSearching}>
                                     <LinkItem
+                                        onTemplate={onTemplate}
                                         link={link}
                                         username={username}
                                         onUpdate={onUpdate}

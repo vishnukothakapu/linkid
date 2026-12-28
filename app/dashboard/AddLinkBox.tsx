@@ -32,23 +32,28 @@ export default function AddLinkBox({
     onAdded,
     onCancel,
     initialPlatform,
+    template,
 }: {
     onAdded: (link: ProfileLink) => void;
     onCancel?: () => void;
     initialPlatform?: PlatformValue;
+    template?: Pick<ProfileLink, "label" | "platform">;
 }) {
     const [url, setUrl] = useState("");
-    const [label, setLabel] = useState("");
+    const [label, setLabel] = useState(template?.label ?? "");
     const [alias, setAlias] = useState("");
-    const [platform, setPlatform] = useState<string>(initialPlatform ?? "");
+    const preset = template
+        ? POPULAR_PLATFORMS.find(item => item.value === template.platform)?.value ?? PLATFORMS.WEBSITE
+        : initialPlatform ?? "";
+    const [platform, setPlatform] = useState<string>(preset);
     const [loading, setLoading] = useState(false);
-    const [showAdvanced, setShowAdvanced] = useState(false);
+    const [showAdvanced, setShowAdvanced] = useState(Boolean(template));
     const [urlError, setUrlError] = useState("");
     const isSubmittingRef = useRef(false);
 
     useEffect(() => {
-        setPlatform(initialPlatform ?? "");
-    }, [initialPlatform]);
+        setPlatform(preset);
+    }, [preset]);
 
     function handleCancel() {
         setUrl("");
@@ -124,6 +129,9 @@ export default function AddLinkBox({
 
     return (
         <div className="max-h-[90vh] overflow-y-auto rounded-lg border p-4 space-y-3 text-foreground">
+            {template && <p className="text-sm text-muted-foreground">
+                New link from template. Enter a destination and a unique alias if the platform route is already taken.
+            </p>}
             <Select value={platform} onValueChange={setPlatform}>
                 <SelectTrigger className="text-foreground">
                     <SelectValue placeholder="Select a platform" />
@@ -153,6 +161,7 @@ export default function AddLinkBox({
             <Input
                 className="text-foreground"
                 placeholder="Paste your link here..."
+                autoFocus={Boolean(template)}
                 value={url}
                 onChange={(e) => {
                     setUrl(e.target.value);

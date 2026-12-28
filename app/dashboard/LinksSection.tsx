@@ -193,8 +193,15 @@ export function LinksSection({
     const [activeId, setActiveId] = React.useState<string | null>(null);
     const [searchQuery, setSearchQuery] = React.useState("");
     const [initialPlatform, setInitialPlatform] = React.useState<PlatformValue | undefined>(undefined);
+    const [template, setTemplate] = React.useState<Pick<ProfileLink, "label" | "platform">>();
+    const startTemplate = showAdd || showGroupAdd ? undefined : (source: ProfileLink) => {
+        setInitialPlatform(undefined);
+        setTemplate({ label: source.label, platform: source.platform });
+        setShowAdd(true);
+    };
 
     const handleOpenAdd = React.useCallback((platform?: PlatformValue) => {
+        setTemplate(undefined);
         setInitialPlatform(platform);
         setShowAdd(true);
         setShowGroupAdd(false);
@@ -479,7 +486,7 @@ export function LinksSection({
                         <FolderPlus className="mr-2 h-4 w-4" />
                         Add Group
                     </Button>
-                    <Button size="sm" onClick={() => { setInitialPlatform(undefined); setShowAdd((v) => !v); setShowGroupAdd(false); }}>
+                    <Button size="sm" onClick={() => { setTemplate(undefined); setInitialPlatform(undefined); setShowAdd((v) => !v); setShowGroupAdd(false); }}>
                         <Plus className="mr-2 h-4 w-4" />
                         Add Link
                     </Button>
@@ -491,6 +498,7 @@ export function LinksSection({
                 {showAdd && (
                     <AddLinkBox
                         initialPlatform={initialPlatform}
+                        template={template}
                         onAdded={(link) => {
                             setInitialPlatform(undefined);
                             return onAdd(link);
@@ -526,6 +534,7 @@ export function LinksSection({
                                     return (
                                         <SortableGroupWrapper key={item.id} group={item} disabled={Boolean(normalizedQuery)}>
                                             <GroupItem
+                                                onTemplate={startTemplate}
                                                 group={localLinks.find((link) => link.id === item.id) || item}
                                                 displayedChildren={normalizedQuery ? item.children || [] : undefined}
                                                 isSearching={Boolean(normalizedQuery)}
@@ -542,6 +551,7 @@ export function LinksSection({
                                 return (
                                     <SortableLinkWrapper key={item.id} link={item} disabled={Boolean(normalizedQuery)}>
                                         <LinkItem
+                                            onTemplate={startTemplate}
                                             link={item}
                                             username={username}
                                             onUpdate={onUpdate}
