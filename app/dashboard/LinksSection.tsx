@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, FolderPlus, Search, X } from "lucide-react";
 import { EmptyLinksState } from "./EmptyLinksState";
+import { BulkVisibility } from "./BulkVisibility";
 import { LinkItem } from "./LinkItem";
 import { GroupItem } from "./GroupItem";
 import AddLinkBox from "./AddLinkBox";
@@ -29,6 +30,7 @@ import type { PlatformValue } from "@/lib/constants";
 import { filterLinksBySearch } from "./linkSearch";
 
 type LinksSectionProps = {
+    onSaveVisibility?: React.ComponentProps<typeof BulkVisibility>["save"];
     username: string;
     workspaceId?: string;
     revision?: number;
@@ -169,6 +171,7 @@ function findLinkById(links: ProfileLink[], id: string): { link: ProfileLink; pa
 }
 
 export function LinksSection({
+    onSaveVisibility,
     username,
     workspaceId = "",
     revision = 0,
@@ -497,6 +500,7 @@ export function LinksSection({
             </CardHeader>
 
             <CardContent className="space-y-4">
+                {onSaveVisibility && <BulkVisibility links={links} save={onSaveVisibility} />}
                 {showAdd && (
                     <AddLinkBox
                         initialPlatform={initialPlatform}
