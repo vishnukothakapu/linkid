@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
+import "./OnboardingTour.css";
 
 export default function OnboardingTour() {
   useEffect(() => {
@@ -11,27 +12,30 @@ export default function OnboardingTour() {
     const driverObj = driver({
       showProgress: true,
       allowClose: true,
-      overlayOpacity: 0.6,
+      // overlayOpacity: 0.6,
+      overlayOpacity: 0.65,
+      overlayColor: "#05040d",
+      popoverClass: "linkid-tour-popover",
       steps: [
         {
           element: "#hero",
           popover: {
-            title: "Welcome 👋",
-            description: "This is your homepage where users land first.",
+            title: "Welcome to LinkId",
+            description: "Claim one clean link for your GitHub,LinkedIn,Portfolio and resume.",
           },
         },
         {
           element: "#features",
           popover: {
             title: "Features",
-            description: "Explore all capabilities of LinkID.",
+            description: "A brief overview of all features of LinkID",
           },
         },
         {
           element: "#demo",
           popover: {
             title: "Live Demo",
-            description: "See how clean links work in real usage.",
+            description: "A preview of how it will look on profile",
           },
         },
         {
