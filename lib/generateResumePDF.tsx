@@ -1,13 +1,12 @@
 import {
   Document,
   Page,
-  Text,
   View,
-  Link as PdfLink,
   StyleSheet,
 } from "@react-pdf/renderer";
 import type { Link as PrismaLink } from "@prisma/client";
 import type { PublicProfileUser } from "@/lib/buildVCard";
+import { cleanPdfText, graphemes, Link as PdfLink, Text } from "@/lib/pdfFonts";
 
 const styles = StyleSheet.create({
   page: {
@@ -35,14 +34,14 @@ const styles = StyleSheet.create({
   avatarText: {
     color: "#ffffff",
     fontSize: 20,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
   },
   headerInfo: {
     flex: 1,
   },
   name: {
     fontSize: 22,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     marginBottom: 3,
   },
   email: {
@@ -54,7 +53,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 11,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     color: "#888888",
     textTransform: "uppercase",
     letterSpacing: 1,
@@ -76,7 +75,7 @@ const styles = StyleSheet.create({
   platformName: {
     width: 100,
     fontSize: 11,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     color: "#1a1a1a",
   },
   arrow: {
@@ -106,13 +105,14 @@ const styles = StyleSheet.create({
 });
 
 function getInitials(name: string): string {
-  return name
+  const initials = cleanPdfText(name)
     .split(/\s+/)
     .filter(Boolean)
-    .map((part) => part[0].toUpperCase())
+    .map((part) => graphemes(part)[0])
     .join("")
-    .toLocaleUpperCase()
-    .slice(0, 2);
+    .toLocaleUpperCase();
+  // Cut after uppercasing, as before: "ß test" gives "SS".
+  return graphemes(initials).slice(0, 2).join("");
 }
 
 export function generateResumePDF({
