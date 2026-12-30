@@ -15,7 +15,7 @@ import { ProfileLinks } from "./types/type";
  * @param {string} props.username - The profile owner's username for routing.
  * @returns {JSX.Element} The rendered link item component.
  */
-export function ProfileLinkItem({ link, username, layoutStyle }: ProfileLinks) {
+export function ProfileLinkItem({ link, username, layoutStyle, isHighlighted }: ProfileLinks) {
     const Icon = PLATFORM_ICONS[link.platform] ?? Globe;
     const ariaLabel = `Visit ${link.label || link.platform}`;
     const href = `/${username}/${link.alias || link.platform}`;
@@ -49,7 +49,12 @@ export function ProfileLinkItem({ link, username, layoutStyle }: ProfileLinks) {
 
     if (layoutStyle === "GRID") {
         return (
-            <div className="relative group flex flex-col items-center justify-center rounded-xl border bg-background transition hover:bg-muted hover:scale-105 aspect-square">
+            <div
+                id={`deeplink-item-${link.id}`}
+                className={`relative group flex flex-col items-center justify-center rounded-xl border bg-background transition hover:bg-muted hover:scale-105 aspect-square ${
+                    isHighlighted ? "ring-2 ring-primary ring-offset-2" : ""
+                }`}
+            >
                 <a
                     href={href}
                     target="_blank"
@@ -71,7 +76,12 @@ export function ProfileLinkItem({ link, username, layoutStyle }: ProfileLinks) {
     }
 
     return (
-        <div className="group flex items-center rounded-lg border bg-background transition hover:bg-muted pr-3">
+        <div
+            id={`deeplink-item-${link.id}`}
+            className={`group flex items-center rounded-lg border bg-background transition hover:bg-muted pr-3 ${
+                isHighlighted ? "ring-2 ring-primary ring-offset-2" : ""
+            }`}
+        >
             <a
                 href={href}
                 target="_blank"

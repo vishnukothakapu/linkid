@@ -8,6 +8,8 @@ export function ProfileLinks({
     username,
     isOwner,
     layoutStyle,
+    matchedItemId,
+    matchedGroupId,
 }: ProfileLinksProps) {
     const safeLinks = (links ?? []).filter((item) => {
         if (item.isGroup) {
@@ -32,6 +34,8 @@ export function ProfileLinks({
                                 group={item}
                                 username={username}
                                 layoutStyle={layoutStyle}
+                                matchedItemId={matchedItemId}
+                                matchedGroupId={matchedGroupId}
                             />
                         </div>
                     );
@@ -43,6 +47,7 @@ export function ProfileLinks({
                         link={item}
                         username={username}
                         layoutStyle={layoutStyle}
+                        isHighlighted={item.id === matchedItemId}
                     />
                 );
             })}
