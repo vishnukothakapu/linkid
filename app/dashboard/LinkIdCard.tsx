@@ -3,7 +3,15 @@ import { Copy, Check, ExternalLink, Link2 } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 
-export function LinkIdCard({ username, qrCode }: { username: string; qrCode?: React.ReactNode }) {
+export function LinkIdCard({
+  username,
+  qrCode,
+  deepLinkTrigger,
+}: {
+  username: string;
+  qrCode?: React.ReactNode;
+  deepLinkTrigger?: React.ReactNode;
+}) {
   const [copied, setCopied] = useState(false);
 
   function copyProfile() {
@@ -44,6 +52,12 @@ export function LinkIdCard({ username, qrCode }: { username: string; qrCode?: Re
         {qrCode && (
             <div className="shrink-0">
                 {qrCode}
+            </div>
+        )}
+
+        {deepLinkTrigger && (
+            <div className="shrink-0">
+                {deepLinkTrigger}
             </div>
         )}
         

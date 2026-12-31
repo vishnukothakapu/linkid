@@ -8,6 +8,7 @@ import toast, { Toaster } from "react-hot-toast";
 import { LinksSection } from "./LinksSection";
 import type { Link as ProfileLink } from "@/app/[username]/types/type";
 import { LinkIdCard } from "./LinkIdCard";
+import { DeepLinkDialog } from "./DeepLinkDialog";
 import { AnalyticsOverview } from "./AnalyticsOverview";
 import { RESTORE_SUCCESS_KEY, VersionHistory } from "@/components/dashboard/VersionHistory";
 import { AppearanceSection } from "./AppearanceSection";
@@ -547,7 +548,17 @@ async function deleteLink(id: string) {
                     </p>
                 </section>
 
-                <LinkIdCard username={username} qrCode={qrCode} />
+                <LinkIdCard
+                    username={username}
+                    qrCode={qrCode}
+                    deepLinkTrigger={
+                        <DeepLinkDialog
+                            username={username}
+                            workspaceId={workspaceId}
+                            links={links}
+                        />
+                    }
+                />
 
                 <div className="w-full">
                     <AnalyticsOverview />

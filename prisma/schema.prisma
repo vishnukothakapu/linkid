@@ -70,6 +70,7 @@ model Workspace {
   members     WorkspaceMember[]
   aliases     WorkspaceAlias[]
   links       Link[]
+  deepLinks   ProfileDeepLink[]
   subscribers Subscriber[]
   profileDraft ProfileDraft?
   profileVersions ProfileVersion[]
@@ -392,4 +393,24 @@ model Subscriber {
 
   @@unique([email, workspaceId])
   @@index([workspaceId])
+}
+
+model ProfileDeepLink {
+  id          String    @id @default(uuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  label       String
+  section     String
+  highlight   String?
+  group       String?
+  note        String?
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  expiresAt   DateTime?
+  clicks      Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([workspaceId, createdAt])
 }

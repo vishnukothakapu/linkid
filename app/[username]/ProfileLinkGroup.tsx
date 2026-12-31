@@ -10,10 +10,14 @@ export function ProfileLinkGroup({
     group,
     username,
     layoutStyle,
+    matchedItemId,
+    matchedGroupId,
 }: {
     group: Link;
     username: string;
     layoutStyle?: LayoutStyle | string;
+    matchedItemId?: string;
+    matchedGroupId?: string;
 }) {
     const [isOpen, setIsOpen] = useState(true);
     const children = group.children || [];
@@ -21,9 +25,13 @@ export function ProfileLinkGroup({
     if (children.length === 0) return null;
 
     const isGrid = layoutStyle === "GRID";
+    const isGroupHighlighted = matchedGroupId === group.id && !matchedItemId;
 
     return (
-        <div className="space-y-2">
+        <div
+            id={`deeplink-group-${group.id}`}
+            className={`space-y-2 ${isGroupHighlighted ? "ring-2 ring-primary ring-offset-2 rounded-lg p-1" : ""}`}
+        >
             <button
                 onClick={() => setIsOpen((v) => !v)}
                 className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-left transition-colors hover:bg-muted/50 group"
@@ -63,6 +71,7 @@ export function ProfileLinkGroup({
                                     link={link}
                                     username={username}
                                     layoutStyle={layoutStyle}
+                                    isHighlighted={link.id === matchedItemId}
                                 />
                             ))}
                         </div>

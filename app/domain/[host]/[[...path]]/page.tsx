@@ -7,8 +7,10 @@ import PublicProfile from "@/app/[username]/page";
 // and render the same public profile the /{username} route renders.
 export default async function DomainProfile({
     params,
+    searchParams,
 }: {
     params: Promise<{ host: string; path?: string[] }>;
+    searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
     const { host } = await params;
 
@@ -21,5 +23,10 @@ export default async function DomainProfile({
         notFound();
     }
 
-    return <PublicProfile params={Promise.resolve({ username: workspace.username })} />;
+    return (
+        <PublicProfile
+            params={Promise.resolve({ username: workspace.username })}
+            searchParams={searchParams}
+        />
+    );
 }

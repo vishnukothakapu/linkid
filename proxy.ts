@@ -63,8 +63,10 @@ export async function proxy(req: NextRequest) {
     const isCustomDomain = !!host && !isLocal && !isBaseDomain;
 
     if (isCustomDomain) {
-        // Rewrite to a special domain handler route that will fetch the user by domain
-        return NextResponse.rewrite(new URL(`/domain/${host}${pathname}`, req.url));
+        // Rewrite to a special domain handler route while preserving query parameters (e.g. deep links)
+        const rewriteUrl = req.nextUrl.clone();
+        rewriteUrl.pathname = `/domain/${host}${pathname}`;
+        return NextResponse.rewrite(rewriteUrl);
     }
 
     const csrfResponse = await applyCsrfProtection(req);

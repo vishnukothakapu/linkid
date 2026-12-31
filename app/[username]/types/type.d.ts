@@ -1,3 +1,5 @@
+import type { ParsedProfileDeepLink } from "@/lib/profileDeepLink";
+
 export type Link = {
     label: string;
     id: string;
@@ -45,6 +47,9 @@ export type User = {
 export type ProfileCardProps = User & {
     isOwner: boolean;
     themeType?: string | null;
+    deepLink?: ParsedProfileDeepLink;
+    matchedItemId?: string;
+    matchedGroupId?: string;
 };
 
 export type ProfileLinksProps = {
@@ -52,6 +57,8 @@ export type ProfileLinksProps = {
     username: string;
     isOwner: boolean;
     layoutStyle?: LayoutStyle | string;
+    matchedItemId?: string;
+    matchedGroupId?: string;
 };
 
 export type ProfileHeader = {
@@ -66,5 +73,6 @@ export type ProfileLinks = {
     link: Link;
     username: string;
     layoutStyle?: LayoutStyle | string;
+    isHighlighted?: boolean;
 }
 
