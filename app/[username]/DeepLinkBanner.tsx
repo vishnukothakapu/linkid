@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, Clock, Sparkles } from "lucide-react";
 import type { ParsedProfileDeepLink } from "@/lib/profileDeepLink";
@@ -22,20 +22,34 @@ export function DeepLinkBanner({
     hasResume,
     hasNewsletter,
 }: DeepLinkBannerProps) {
+    const [missingTargetId, setMissingTargetId] = useState<string | null>(null);
+
+    const targetId =
+        deepLink.status === "valid"
+            ? matchedItemId
+                ? `deeplink-item-${matchedItemId}`
+                : matchedGroupId
+                    ? `deeplink-group-${matchedGroupId}`
+                    : `deeplink-section-${deepLink.section}`
+            : null;
+
     useEffect(() => {
-        if (deepLink.status !== "valid") return;
+        if (!targetId) return;
 
-        const targetId = matchedItemId
-            ? `deeplink-item-${matchedItemId}`
-            : matchedGroupId
-                ? `deeplink-group-${matchedGroupId}`
-                : `deeplink-section-${deepLink.section}`;
+        const frameId = window.requestAnimationFrame(() => {
+            const element = document.getElementById(targetId);
+            if (element) {
+                setMissingTargetId(null);
+                element.scrollIntoView({ behavior: "smooth", block: "center" });
+            } else {
+                setMissingTargetId(targetId);
+            }
+        });
 
-        const element = document.getElementById(targetId);
-        if (element) {
-            element.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-    }, [deepLink, matchedItemId, matchedGroupId]);
+        return () => window.cancelAnimationFrame(frameId);
+    }, [targetId]);
+
+    const targetMissing = Boolean(targetId && missingTargetId === targetId);
 
     if (deepLink.status === "none") return null;
 
@@ -85,7 +99,7 @@ export function DeepLinkBanner({
     const missingHighlight = Boolean(deepLink.highlight && !matchedItemId);
     const missingGroup = Boolean(deepLink.group && !matchedGroupId);
 
-    if (missingResume || missingNewsletter || missingHighlight || missingGroup) {
+    if (missingResume || missingNewsletter || missingHighlight || missingGroup || targetMissing) {
         return (
             <div
                 role="status"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -69,6 +69,7 @@ export function DeepLinkDialog({ username, workspaceId, links }: DeepLinkDialogP
   const [saving, setSaving] = useState(false);
   const [loadingSaved, setLoadingSaved] = useState(false);
   const [savedLinks, setSavedLinks] = useState<SavedDeepLink[]>([]);
+  const listVersionRef = useRef(0);
 
   const linkGroups = useMemo(
     () => links.filter((item) => item.isGroup),
@@ -131,6 +132,7 @@ export function DeepLinkDialog({ username, workspaceId, links }: DeepLinkDialogP
   ]);
 
   const fetchSavedLinks = useCallback(async () => {
+    const requestVersion = ++listVersionRef.current;
     setLoadingSaved(true);
     try {
       const res = await fetch("/api/deeplinks", {
@@ -138,11 +140,14 @@ export function DeepLinkDialog({ username, workspaceId, links }: DeepLinkDialogP
       });
       if (!res.ok) return;
       const data = await res.json();
+      if (requestVersion !== listVersionRef.current) return;
       setSavedLinks(Array.isArray(data.deepLinks) ? data.deepLinks : []);
     } catch {
       // Non-blocking: builder still works even if saved list fails to load
     } finally {
-      setLoadingSaved(false);
+      if (requestVersion === listVersionRef.current) {
+        setLoadingSaved(false);
+      }
     }
   }, [workspaceId]);
 
@@ -207,6 +212,7 @@ export function DeepLinkDialog({ username, workspaceId, links }: DeepLinkDialogP
         return;
       }
 
+      listVersionRef.current += 1;
       setSavedLinks((prev) => [data.deepLink, ...prev]);
       setLabel("");
       toast.success("Deep link saved!");
@@ -231,6 +237,7 @@ export function DeepLinkDialog({ username, workspaceId, links }: DeepLinkDialogP
         toast.error("Failed to delete deep link.");
         return;
       }
+      listVersionRef.current += 1;
       setSavedLinks((prev) => prev.filter((item) => item.id !== id));
       toast.success("Deep link deleted.");
     } catch {

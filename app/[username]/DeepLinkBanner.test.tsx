@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { DeepLinkBanner } from "./DeepLinkBanner";
 
 afterEach(() => {
@@ -64,7 +64,22 @@ it("renders a missing section fallback when resume is requested but unavailable"
   ).toBeInTheDocument();
 });
 
-it("renders the context note and scrolls to the matched item on valid deep links", () => {
+it("renders a missing section fallback when the targeted DOM element is not rendered", async () => {
+  render(
+    <DeepLinkBanner
+      deepLink={{ status: "valid", section: "socials", utm: {} }}
+      username="vishnu"
+      hasResume={true}
+      hasNewsletter={true}
+    />
+  );
+
+  expect(
+    await screen.findByText(/Requested section or link wasn't found/i)
+  ).toBeInTheDocument();
+});
+
+it("renders the context note and scrolls to the matched item on valid deep links", async () => {
   const scrollIntoView = jest.fn();
   const targetElement = document.createElement("div");
   targetElement.id = "deeplink-item-link-1";
@@ -89,9 +104,11 @@ it("renders the context note and scrolls to the matched item on valid deep links
     );
 
     expect(screen.getByText("Check out my open source repos")).toBeInTheDocument();
-    expect(scrollIntoView).toHaveBeenCalledWith({
-      behavior: "smooth",
-      block: "center",
+    await waitFor(() => {
+      expect(scrollIntoView).toHaveBeenCalledWith({
+        behavior: "smooth",
+        block: "center",
+      });
     });
   } finally {
     document.body.removeChild(targetElement);

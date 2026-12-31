@@ -122,9 +122,18 @@ export default async function PublicProfile({
     }
 
     const now = new Date();
-    const activeLinks = (user.links || []).filter((link: { startDate?: Date | null; endDate?: Date | null }) =>
-      isLinkAvailable(link, now),
-    );
+    const activeLinks = (user.links || [])
+      .filter((link: { startDate?: Date | null; endDate?: Date | null }) =>
+        isLinkAvailable(link, now),
+      )
+      .map((link) =>
+        link.isGroup && link.children
+          ? {
+              ...link,
+              children: link.children.filter((child) => isLinkAvailable(child, now)),
+            }
+          : link,
+      );
     const resolvedSearchParams = searchParams ? await searchParams : {};
     const deepLink = parseProfileDeepLink(resolvedSearchParams);
 
@@ -147,14 +156,14 @@ export default async function PublicProfile({
 
         const candidates = link.isGroup ? (link.children ?? []) : [link];
         for (const candidate of candidates) {
-          if (
-            targetHighlight &&
-            (candidate.id.toLowerCase() === targetHighlight ||
-              candidate.alias?.toLowerCase() === targetHighlight ||
-              candidate.platform.toLowerCase() === targetHighlight)
-          ) {
+          if (!targetHighlight) continue;
+          const matchesId = candidate.id.toLowerCase() === targetHighlight;
+          const routeKey = (candidate.alias || candidate.platform).toLowerCase();
+          if (matchesId || routeKey === targetHighlight) {
             matchedItemId = candidate.id;
-            if (link.isGroup) matchedGroupId = link.id;
+            if (link.isGroup && !targetGroup) {
+              matchedGroupId = link.id;
+            }
           }
         }
       }

@@ -108,37 +108,58 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const count = await prisma.profileDeepLink.count({
-    where: { workspaceId: workspace.id },
-  });
-  if (count >= MAX_DEEP_LINKS_PER_WORKSPACE) {
-    return NextResponse.json(
-      { error: `You can save up to ${MAX_DEEP_LINKS_PER_WORKSPACE} deep links per workspace.` },
-      { status: 400 }
-    );
-  }
-
   const data = parsed.data;
   const clean = (value?: string) => (value && value.length > 0 ? value : undefined);
 
-  const deepLink = await prisma.profileDeepLink.create({
-    data: {
-      workspaceId: workspace.id,
-      label: data.label,
-      section: data.section,
-      highlight: clean(data.highlight) ?? null,
-      group: clean(data.group) ?? null,
-      note: clean(data.note) ?? null,
-      utmSource: clean(data.utmSource) ?? null,
-      utmMedium: clean(data.utmMedium) ?? null,
-      utmCampaign: clean(data.utmCampaign) ?? null,
-      expiresAt: clean(data.expiresAt) ? new Date(data.expiresAt!) : null,
-    },
-  });
+  let deepLink;
+  try {
+    deepLink = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Workspace" WHERE id = ${workspace.id} FOR UPDATE`;
+
+      const count = await tx.profileDeepLink.count({
+        where: { workspaceId: workspace.id },
+      });
+      if (count >= MAX_DEEP_LINKS_PER_WORKSPACE) {
+        throw Object.assign(new Error("DEEP_LINK_LIMIT_REACHED"), {
+          code: "DEEP_LINK_LIMIT_REACHED",
+        });
+      }
+
+      return tx.profileDeepLink.create({
+        data: {
+          workspaceId: workspace.id,
+          label: data.label,
+          section: data.section,
+          highlight: clean(data.highlight) ?? null,
+          group: clean(data.group) ?? null,
+          note: clean(data.note) ?? null,
+          utmSource: clean(data.utmSource) ?? null,
+          utmMedium: clean(data.utmMedium) ?? null,
+          utmCampaign: clean(data.utmCampaign) ?? null,
+          expiresAt: clean(data.expiresAt) ? new Date(data.expiresAt!) : null,
+        },
+      });
+    });
+  } catch (err: unknown) {
+    const error = err as { code?: string };
+    if (error?.code === "DEEP_LINK_LIMIT_REACHED") {
+      return NextResponse.json(
+        { error: `You can save up to ${MAX_DEEP_LINKS_PER_WORKSPACE} deep links per workspace.` },
+        { status: 400 }
+      );
+    }
+    throw err;
+  }
+
+  const canonicalBaseUrl =
+    process.env.NEXT_PUBLIC_BASE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    req.nextUrl.origin;
 
   const url = workspace.username
     ? buildProfileDeepLink({
         username: workspace.username,
+        baseUrl: canonicalBaseUrl,
         section: data.section,
         highlight: clean(data.highlight),
         group: clean(data.group),
