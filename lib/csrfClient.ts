@@ -1,10 +1,21 @@
 "use client";
 
 let cachedCsrfToken: string | null = null;
+let cachedCsrfTokenExpiresAt: number | null = null;
 let csrfTokenPromise: Promise<string> | null = null;
 
+// The csrf_token cookie lives for 60 minutes (see getCsrfCookieOptions in
+// lib/csrf.ts). Cache the token for slightly less than that so the client
+// refetches before the cookie expires instead of sending a token the
+// server can no longer match against a cookie.
+const CSRF_TOKEN_CACHE_TTL_MS = 50 * 60 * 1000;
+
 export async function getCsrfToken(): Promise<string> {
-    if (cachedCsrfToken) {
+    if (
+        cachedCsrfToken &&
+        cachedCsrfTokenExpiresAt !== null &&
+        Date.now() < cachedCsrfTokenExpiresAt
+    ) {
         return cachedCsrfToken;
     }
 
@@ -26,6 +37,7 @@ export async function getCsrfToken(): Promise<string> {
                 }
 
                 cachedCsrfToken = data.token;
+                cachedCsrfTokenExpiresAt = Date.now() + CSRF_TOKEN_CACHE_TTL_MS;
 
                 return data.token;
             })
@@ -39,5 +51,6 @@ export async function getCsrfToken(): Promise<string> {
 
 export function clearCsrfToken(): void {
     cachedCsrfToken = null;
+    cachedCsrfTokenExpiresAt = null;
     csrfTokenPromise = null;
 }
