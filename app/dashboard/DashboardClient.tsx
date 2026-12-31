@@ -561,7 +561,7 @@ async function deleteLink(id: string) {
                 />
 
                 <div className="w-full">
-                    <AnalyticsOverview />
+                    <AnalyticsOverview workspaceId={workspaceId} />
                 </div>
 
                 <div className="flex gap-4 border-b">

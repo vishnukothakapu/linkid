@@ -68,7 +68,7 @@ describe("AnalyticsOverview retention metadata", () => {
             }),
         }) as unknown as typeof fetch;
 
-        render(<AnalyticsOverview />);
+        render(<AnalyticsOverview workspaceId="ws-1" />);
 
         await waitFor(() => {
             expect(screen.getByRole("status")).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe("AnalyticsOverview retention metadata", () => {
             }),
         }) as unknown as typeof fetch;
 
-        render(<AnalyticsOverview />);
+        render(<AnalyticsOverview workspaceId="ws-1" />);
 
         await waitFor(() => {
             expect(screen.getByRole("status")).toBeInTheDocument();
@@ -155,7 +155,7 @@ describe("AnalyticsOverview retention metadata", () => {
 
         global.fetch = fetchMock as unknown as typeof fetch;
 
-        render(<AnalyticsOverview />);
+        render(<AnalyticsOverview workspaceId="ws-1" />);
 
         await waitFor(() => {
             expect(screen.getByRole("alert")).toBeInTheDocument();
@@ -182,7 +182,7 @@ describe("AnalyticsOverview retention metadata", () => {
                 json: async () => ({ unexpected: true }),
             }) as unknown as typeof fetch;
 
-        render(<AnalyticsOverview />);
+        render(<AnalyticsOverview workspaceId="ws-1" />);
 
         await waitFor(() => {
             expect(screen.getByRole("alert")).toHaveTextContent(/Network down/);
@@ -214,7 +214,7 @@ describe("AnalyticsOverview retention metadata", () => {
 
         global.fetch = fetchMock as unknown as typeof fetch;
 
-        render(<AnalyticsOverview />);
+        render(<AnalyticsOverview workspaceId="ws-1" />);
 
         // Open Radix Select via keyboard and choose "Last 7 days" while 30-day is pending.
         fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
