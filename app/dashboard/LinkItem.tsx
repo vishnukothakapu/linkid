@@ -246,7 +246,9 @@ export function LinkItem({
                         size="icon"
                         variant="secondary"
                         onClick={() => {
-                            if (editing) {
+                            // A refresh can update the link while the editor is closed.
+                            // Start each editing session with the latest saved values.
+                            if (!editing) {
                                 setUrl(link.url);
                                 setLabel(link.label || "");
                                 setPlatform(initialPlatform);
