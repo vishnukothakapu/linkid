@@ -35,6 +35,10 @@ mock.module("@/lib/pusher", { namedExports: { triggerPusherEvent: async () => {}
 mock.module("@/lib/prisma", {
     defaultExport: {
         $transaction: (cb: any) => cb({
+            // lockWorkspaceTopology (lib/linkReorder.ts) calls tx.workspace.update
+            workspace: {
+                update: () => Promise.resolve({}),
+            },
             link: {
                 findFirst: () => Promise.resolve(null),
                 update: (args: unknown) => {
@@ -54,6 +58,10 @@ mock.module("@/lib/prisma", {
     namedExports: {
         prisma: {
             $transaction: (cb: any) => cb({
+                // lockWorkspaceTopology (lib/linkReorder.ts) calls tx.workspace.update
+                workspace: {
+                    update: () => Promise.resolve({}),
+                },
                 link: {
                     findFirst: () => Promise.resolve(null),
                     update: (args: unknown) => {
