@@ -7,10 +7,9 @@ import { Prisma } from "@prisma/client";
 import { triggerPusherEvent } from "@/lib/pusher";
 import { resolveActiveWorkspace } from "@/lib/workspace";
 
-import { validatePlatformUrl, detectPlatform, slugifyPlatform, isKnownPlatform, type Platform } from "@/lib/platforms";
+import { validatePlatformUrl, detectPlatform, slugifyPlatform, isKnownPlatform } from "@/lib/platforms";
 import { PLATFORMS } from "@/lib/constants";
 import { validateUrlBackend } from "@/lib/urlValidation";
-import { PLATFORM_ICONS } from "@/lib/platformIcons";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rateLimit";
 import { writeThroughProfileCache } from "@/lib/profileCache";
 
@@ -52,8 +51,8 @@ export async function PUT(
   const isSocialIcon = body?.isSocialIcon;
 
   const rawExplicitPlatform = typeof platform === "string" ? platform.trim() : null;
-  const explicitPlatform = rawExplicitPlatform && Object.keys(PLATFORM_ICONS).includes(rawExplicitPlatform)
-    ? rawExplicitPlatform as Platform
+  const explicitPlatform = rawExplicitPlatform && isKnownPlatform(rawExplicitPlatform)
+    ? rawExplicitPlatform
     : null;
 
   const link = await prisma.link.findUnique({ where: { id } });
@@ -125,13 +124,24 @@ export async function PUT(
     data.url = finalUrl;
   }
 
-  if (typeof url === "string" || typeof label === "string" || platform !== undefined) {
+  // The dashboard submits the current URL and platform even for a label-only edit.
+  // Custom slugs can also match icon names (e.g. "portfolio"); only URL-pattern keys are platform types.
+  const currentPlatform = isKnownPlatform(link.platform)
+    ? link.platform
+    : PLATFORMS.WEBSITE;
+  const destinationChanged = data.url !== undefined && data.url !== link.url;
+  const platformChanged = explicitPlatform !== null && explicitPlatform !== currentPlatform;
+
+  if (destinationChanged || platformChanged) {
     const finalUrlForPlatform = data.url || link.url || "";
     const detectedPlatform = explicitPlatform || detectPlatform(finalUrlForPlatform);
     let finalPlatform: string;
 
     if (detectedPlatform === PLATFORMS.WEBSITE) {
-      finalPlatform = slugifyPlatform(activeLabel);
+      // Only generate a new slug when converting a different platform to a website.
+      finalPlatform = currentPlatform === PLATFORMS.WEBSITE
+        ? link.platform
+        : slugifyPlatform(activeLabel);
 
       if (!finalPlatform) {
         return NextResponse.json(
