@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Image as PdfImage, Text, renderToBuffer } from "@react-pdf/renderer";
+import { Image as PdfImage, renderToBuffer } from "@react-pdf/renderer";
+import { Text } from "@/lib/pdfFonts";
 import { generateResumePDF } from "@/lib/generateResumePDF";
 import { resolvePdfAvatar } from "@/lib/resolvePdfAvatar";
 
