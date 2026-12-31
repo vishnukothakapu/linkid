@@ -125,13 +125,24 @@ export async function PUT(
     data.url = finalUrl;
   }
 
-  if (typeof url === "string" || typeof label === "string" || platform !== undefined) {
+  // The dashboard submits the current URL and platform even for a label-only edit.
+  // A custom website stores its existing slug in platform, but the editor uses "website".
+  const currentPlatform = Object.keys(PLATFORM_ICONS).includes(link.platform)
+    ? link.platform
+    : PLATFORMS.WEBSITE;
+  const destinationChanged = data.url !== undefined && data.url !== link.url;
+  const platformChanged = explicitPlatform !== null && explicitPlatform !== currentPlatform;
+
+  if (destinationChanged || platformChanged) {
     const finalUrlForPlatform = data.url || link.url || "";
     const detectedPlatform = explicitPlatform || detectPlatform(finalUrlForPlatform);
     let finalPlatform: string;
 
     if (detectedPlatform === PLATFORMS.WEBSITE) {
-      finalPlatform = slugifyPlatform(activeLabel);
+      // Only generate a new slug when converting a different platform to a website.
+      finalPlatform = currentPlatform === PLATFORMS.WEBSITE
+        ? link.platform
+        : slugifyPlatform(activeLabel);
 
       if (!finalPlatform) {
         return NextResponse.json(
