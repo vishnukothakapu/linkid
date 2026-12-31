@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { generateResumePDF } from "@/lib/generateResumePDF";
+import { resolvePdfAvatar } from "@/lib/resolvePdfAvatar";
 import { exportDisposition } from "@/lib/exportFilename";
 import { resolveActiveWorkspace } from "@/lib/workspace";
 
@@ -46,10 +47,13 @@ export async function GET() {
       email: null,
     };
 
+    const avatar = await resolvePdfAvatar(user.image);
+
     const buffer = await renderToBuffer(
       generateResumePDF({
         user,
         links: workspaceData.links,
+        avatar,
       }),
     );
     const uint8 = new Uint8Array(buffer);
