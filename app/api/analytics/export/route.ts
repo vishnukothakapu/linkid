@@ -8,6 +8,7 @@ import { getUserAnalyticsSummary, parseRangeDays } from "@/lib/analytics";
 import { getRangeStartDate } from "@/lib/analyticsUtils";
 import { generateAnalyticsPDF } from "@/lib/generateAnalyticsPDF";
 import { resolveActiveWorkspace } from "@/lib/workspace";
+import { getPreferredWorkspaceId } from "@/lib/preferredWorkspace";
 
 // Click history is exported in bounded batches instead of a single
 // unbounded findMany. A link with tens of thousands of clicks would
@@ -72,7 +73,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const workspace = await resolveActiveWorkspace(session.user.id);
+    const workspace = await resolveActiveWorkspace(session.user.id, getPreferredWorkspaceId(req));
     if (!workspace) {
         return new NextResponse("Workspace not found", { status: 404 });
     }

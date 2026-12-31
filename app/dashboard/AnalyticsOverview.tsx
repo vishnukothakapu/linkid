@@ -172,7 +172,7 @@ function BreakdownList({
     );
 }
 
-export function AnalyticsOverview() {
+export function AnalyticsOverview({ workspaceId }: { workspaceId: string }) {
     const [days, setDays] = useState<"7" | "30" | "90" | "all">("30");
     const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
     const [loading, setLoading] = useState(true);
@@ -191,6 +191,7 @@ export function AnalyticsOverview() {
             try {
                 const response = await fetch(`/api/analytics/summary?days=${days}`, {
                     signal: controller.signal,
+                    headers: { "x-workspace-id": workspaceId },
                 });
 
                 if (!response.ok) {
@@ -247,10 +248,10 @@ export function AnalyticsOverview() {
             cancelled = true;
             controller.abort();
         };
-    }, [days, retryCount]);
+    }, [days, retryCount, workspaceId]);
 
     const downloadExport = async (url: string, filename: string) => {
-        const res = await fetch(url);
+        const res = await fetch(url, { headers: { "x-workspace-id": workspaceId } });
         if (!res.ok) return;
         const blob = await res.blob();
         const objectUrl = URL.createObjectURL(blob);

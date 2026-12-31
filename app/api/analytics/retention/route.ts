@@ -4,6 +4,7 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { resolveActiveWorkspace } from "@/lib/workspace";
+import { getPreferredWorkspaceId } from "@/lib/preferredWorkspace";
 import {
   MAX_LATE_WINDOW_HOURS,
   MAX_RETENTION_DAYS,
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const workspace = await resolveActiveWorkspace(session.user.id);
+  const workspace = await resolveActiveWorkspace(session.user.id, getPreferredWorkspaceId(request));
   if (!workspace) {
     return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
   }
@@ -87,7 +88,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const workspace = await resolveActiveWorkspace(session.user.id);
+  const workspace = await resolveActiveWorkspace(session.user.id, getPreferredWorkspaceId(request));
   if (!workspace) {
     return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
   }

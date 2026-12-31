@@ -550,7 +550,7 @@ async function deleteLink(id: string) {
                 <LinkIdCard username={username} qrCode={qrCode} />
 
                 <div className="w-full">
-                    <AnalyticsOverview />
+                    <AnalyticsOverview workspaceId={workspaceId} />
                 </div>
 
                 <div className="flex gap-4 border-b">

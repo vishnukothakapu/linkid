@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getUserAnalyticsSummary, parseRangeDays } from "@/lib/analytics";
 import { resolveActiveWorkspace } from "@/lib/workspace";
+import { getPreferredWorkspaceId } from "@/lib/preferredWorkspace";
 
 export async function GET(request: NextRequest) {
     const session = await getServerSession(authOptions);
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const workspace = await resolveActiveWorkspace(session.user.id);
+    const workspace = await resolveActiveWorkspace(session.user.id, getPreferredWorkspaceId(request));
     if (!workspace) {
         return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
     }

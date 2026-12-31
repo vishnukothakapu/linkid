@@ -37,7 +37,8 @@ mock.module("@/lib/auth", {
 
 mock.module("@/lib/workspace", {
     namedExports: {
-        resolveActiveWorkspace: async () => currentWorkspace,
+        resolveActiveWorkspace: async (_userId: string, id?: string) =>
+            id && currentWorkspace ? { ...currentWorkspace, id } : currentWorkspace,
     },
 });
 
@@ -234,4 +235,17 @@ test("CSV export preserves batched cursor pagination across >1000 rows within da
     const lines = body.trim().split("\r\n");
     assert.strictEqual(lines.length, 1006); // 1 header + 1005 rows
     assert.strictEqual(findManyCalls.length, 2);
+});
+
+test("export reads the selected workspace from the header", async () => {
+    resetState();
+    const { GET } = await import("@/app/api/analytics/export/route");
+
+    const res = await GET(
+        new NextRequest("http://localhost/api/analytics/export?format=csv&days=all", {
+            headers: { "x-workspace-id": "ws-b" },
+        }),
+    );
+    await res.text();
+    assert.strictEqual((findManyCalls[0]?.where as { workspaceId: string }).workspaceId, "ws-b");
 });
