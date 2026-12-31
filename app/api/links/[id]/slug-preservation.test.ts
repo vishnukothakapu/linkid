@@ -170,3 +170,20 @@ test("PUT converting a known platform to a custom website still generates a slug
         storedLink = null;
     }
 });
+
+for (const submittedPlatform of ["portfolio", "website"]) {
+    test(`PUT preserves a "portfolio" slug when the editor sends "${submittedPlatform}"`, async () => {
+        storedLink = makeCustomLink({ label: "Portfolio", platform: "portfolio" });
+        try {
+            await assertRedirect("portfolio", storedLink.url);
+            const res = await PUT(putRequest({ url: storedLink.url, platform: submittedPlatform, label: "Work Samples" }), ctx());
+            assert.equal(res.status, 200);
+            const { link } = await res.json();
+            assert.equal(link.label, "Work Samples");
+            assert.equal(link.platform, "portfolio");
+            await assertRedirect("portfolio", "https://example.com/projects");
+        } finally {
+            storedLink = null;
+        }
+    });
+}
