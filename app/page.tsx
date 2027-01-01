@@ -631,7 +631,7 @@ function PreviewLink({
 
 function StatCard({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-2xl border border-violet-200/60 bg-white/40 p-5 text-center shadow-lg shadow-violet-500/10 ring-1 ring-violet-200/30 backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-300/70 hover:bg-white/60 hover:shadow-xl hover:shadow-violet-500/15 dark:border-white/10 dark:bg-white/[0.04] dark:shadow-black/20 dark:ring-0 dark:hover:border-violet-200 dark:hover:shadow-xl dark:hover:shadow-violet-950/10">
+    <div className="rounded-2xl border border-violet-200/60 bg-white/40 px-2 py-5 text-center shadow-lg shadow-violet-500/10 ring-1 ring-violet-200/30 backdrop-blur-2xl sm:px-5 transition-all duration-300 hover:-translate-y-1 hover:border-violet-300/70 hover:bg-white/60 hover:shadow-xl hover:shadow-violet-500/15 dark:border-white/10 dark:bg-white/[0.04] dark:shadow-black/20 dark:ring-0 dark:hover:border-violet-200 dark:hover:shadow-xl dark:hover:shadow-violet-950/10">
       <div className="text-2xl font-black tracking-tight text-violet-700 dark:text-violet-200 sm:text-3xl">
         {value}
       </div>
