@@ -1,6 +1,6 @@
 import path from "path";
 import { Children, type ReactNode } from "react";
-import { Font, Link as PdfLink, Text as PdfText, type LinkProps, type TextProps } from "@react-pdf/renderer";
+import { Font, Link as PdfLink, Text as PdfText, renderToBuffer, type LinkProps, type TextProps } from "@react-pdf/renderer";
 
 export const PDF_FONT_DIR = path.join(process.cwd(), "assets", "fonts");
 
@@ -11,15 +11,95 @@ export const PDF_FONT_FILES = {
   NotoSansSC: ["NotoSansSC-Regular.otf", "NotoSansSC-Regular.otf"],
 };
 
-for (const [family, [regular, bold]] of Object.entries(PDF_FONT_FILES)) {
-  Font.register({
-    family,
-    // Italic reuses the upright files: italic text throws without an entry.
-    fonts: (["normal", "italic"] as const).flatMap((fontStyle) => [
-      { src: path.join(PDF_FONT_DIR, regular), fontStyle, fontWeight: 400 },
-      { src: path.join(PDF_FONT_DIR, bold), fontStyle, fontWeight: 700 },
-    ]),
+function registerNotoFamilies() {
+  for (const [family, [regular, bold]] of Object.entries(PDF_FONT_FILES)) {
+    Font.register({
+      family,
+      // Italic reuses the upright files: italic text throws without an entry.
+      fonts: (["normal", "italic"] as const).flatMap((fontStyle) => [
+        { src: path.join(PDF_FONT_DIR, regular), fontStyle, fontWeight: 400 },
+        { src: path.join(PDF_FONT_DIR, bold), fontStyle, fontWeight: 700 },
+      ]),
+    });
+  }
+}
+
+// The standard families @react-pdf/font registers in its FontStore
+// constructor. Font.clear() removes them too, so a reset must restore them.
+function registerStandardFamilies() {
+  const standard = (family: string, normal: string, bold: string, oblique: string, boldOblique: string) =>
+    Font.register({
+      family,
+      fonts: [
+        { src: normal, fontStyle: "normal", fontWeight: 400 },
+        { src: bold, fontStyle: "normal", fontWeight: 700 },
+        { src: oblique, fontStyle: "italic", fontWeight: 400 },
+        { src: boldOblique, fontStyle: "italic", fontWeight: 700 },
+      ],
+    });
+  standard("Helvetica", "Helvetica", "Helvetica-Bold", "Helvetica-Oblique", "Helvetica-BoldOblique");
+  standard("Courier", "Courier", "Courier-Bold", "Courier-Oblique", "Courier-BoldOblique");
+  standard("Times-Roman", "Times-Roman", "Times-Bold", "Times-Italic", "Times-BoldItalic");
+  for (const name of [
+    "Helvetica-Bold", "Helvetica-Oblique", "Helvetica-BoldOblique",
+    "Courier-Bold", "Courier-Oblique", "Courier-BoldOblique",
+    "Times-Bold", "Times-Italic", "Times-BoldItalic",
+  ]) {
+    Font.register({ family: name, src: name });
+  }
+}
+
+registerNotoFamilies();
+
+// react-pdf fontkit shaping/subsetting state is process-wide: glyphs from
+// earlier documents leak into later PDFs (bigger files, wrong glyphs, and a
+// cmap revealing previous users' text). Fonts must therefore be reset to a
+// fresh registration before every render, and renders serialized so a reset
+// cannot happen mid-document in a concurrent request.
+export function resetPdfFonts() {
+  Font.clear();
+  registerStandardFamilies();
+  registerNotoFamilies();
+}
+
+let renderQueue: Promise<unknown> = Promise.resolve();
+
+// Font embedding order in the output depends on which async font loads
+// finish first, so preload every registered face before rendering; with
+// all loads settled, embed order is driven by the document alone.
+async function preloadPdfFonts() {
+  const descriptors: { fontFamily: string; fontWeight: number; fontStyle: "normal" | "italic" }[] = [];
+  for (const family of ["Helvetica", "Courier", "Times-Roman"]) {
+    for (const fontWeight of [400, 700]) {
+      for (const fontStyle of ["normal", "italic"] as const) {
+        descriptors.push({ fontFamily: family, fontWeight, fontStyle });
+      }
+    }
+  }
+  for (const family of Object.keys(PDF_FONT_FILES)) {
+    for (const fontWeight of [400, 700]) {
+      for (const fontStyle of ["normal", "italic"] as const) {
+        descriptors.push({ fontFamily: family, fontWeight, fontStyle });
+      }
+    }
+  }
+  // Best-effort: a document that never uses a family must not fail because
+  // that family's files are missing; rendering will surface the error if a
+  // used family cannot load.
+  await Promise.allSettled(descriptors.map((descriptor) => Font.load(descriptor)));
+}
+
+export function renderPdfToBuffer(document: Parameters<typeof renderToBuffer>[0]): Promise<Buffer> {
+  const run = renderQueue.then(async () => {
+    resetPdfFonts();
+    await preloadPdfFonts();
+    return renderToBuffer(document);
   });
+  renderQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
 }
 
 // What the built-in Helvetica prints.

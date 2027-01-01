@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { renderToBuffer } from "@react-pdf/renderer";
+import { renderPdfToBuffer } from "@/lib/pdfFonts";
 import { getForwardedIp } from "@/lib/analyticsUtils";
 import { exportDisposition } from "@/lib/exportFilename";
 import { generateResumePDF } from "@/lib/generateResumePDF";
@@ -63,7 +63,7 @@ export async function GET(
 
     const avatar = await resolvePdfAvatar(user.image);
 
-    const buffer = await renderToBuffer(
+    const buffer = await renderPdfToBuffer(
       generateResumePDF({
         user,
         links: workspace.links,

@@ -6,9 +6,10 @@ import path from "node:path";
 import { test } from "node:test";
 import { inflateSync } from "node:zlib";
 import { isValidElement, type ReactNode } from "react";
-import { Font, renderToBuffer } from "@react-pdf/renderer";
+import { Font } from "@react-pdf/renderer";
 import { generateAnalyticsPDF } from "./generateAnalyticsPDF";
 import { generateResumePDF } from "./generateResumePDF";
+import { renderPdfToBuffer } from "./pdfFonts";
 
 const HINDI = "नमस्ते, मैं एक डिज़ाइनर हूँ";
 const ISSUE = `${HINDI} · 设计师 · Łódź`;
@@ -31,8 +32,8 @@ const analytics = (displayName: string, fields: Record<string, string> = {}) =>
     } as unknown as Parameters<typeof generateAnalyticsPDF>[0]["summary"],
   });
 
-const render = async (document: Parameters<typeof renderToBuffer>[0]) =>
-  (await renderToBuffer(document)).toString("latin1");
+const render = async (document: Parameters<typeof renderPdfToBuffer>[0]) =>
+  (await renderPdfToBuffer(document)).toString("latin1");
 
 const embedded = (pdf: string) =>
   [...new Set(Array.from(pdf.matchAll(/\/BaseFont \/(?:[A-Z]{6}\+)?([\w-]+)/g), (m) => m[1]))].sort().join(" ");
@@ -52,18 +53,18 @@ function textNodes(node: ReactNode): string[] {
 // A new process has nothing cached. `fontRoot` moves it away from the repo's assets/fonts.
 const CHILD = `
   const root = process.cwd();
-  const { renderToBuffer } = require("@react-pdf/renderer");
   if (process.env.FONT_ROOT) process.chdir(process.env.FONT_ROOT);
+  const { renderPdfToBuffer } = require(root + "/lib/pdfFonts");
   const { generateResumePDF } = require(root + "/lib/generateResumePDF");
   const { generateAnalyticsPDF } = require(root + "/lib/generateAnalyticsPDF");
   (async () => {
     let pdf;
     for (const bio of JSON.parse(process.env.BIOS)) {
       const user = { name: "Ada", username: "ada", email: null, image: null, bio };
-      pdf = await renderToBuffer(generateResumePDF({ user, links: [] }));
+      pdf = await renderPdfToBuffer(generateResumePDF({ user, links: [] }));
     }
     const summary = { rangeDays: 30, totals: {}, links: [] };
-    const report = await renderToBuffer(generateAnalyticsPDF({ summary, displayName: "Ada", generatedDate: "today" }));
+    const report = await renderPdfToBuffer(generateAnalyticsPDF({ summary, displayName: "Ada", generatedDate: "today" }));
     process.stdout.write(JSON.stringify([pdf.toString("latin1"), report.toString("latin1")]));
   })().catch((error) => { console.error(error.message); process.exit(1); });
 `;
