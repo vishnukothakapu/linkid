@@ -308,7 +308,7 @@ export default function TermsOfServicePage() {
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">Report a bug or request a feature.</p>
                   </li>
                   <li className="flex flex-col gap-3 rounded-2xl border border-zinc-100 bg-white/50 p-5 dark:border-white/5 dark:bg-white/[0.01]">
-                    <a href="mailto:support@linkid.qzz.io" className="font-semibold text-zinc-900 hover:underline dark:text-white">
+                    <a href="mailto:support@linkid.qzz.io" className="wrap-anywhere font-semibold text-zinc-900 hover:underline dark:text-white">
                       support@linkid.qzz.io
                     </a>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">Email us for general inquiries.</p>

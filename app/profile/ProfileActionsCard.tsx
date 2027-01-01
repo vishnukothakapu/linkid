@@ -328,7 +328,7 @@ export function ProfileActionsCard({ hasPassword, profileDraft, workspaceId }: P
                     </DialogHeader>
 
                     <div className="space-y-3">
-                        <div className="rounded-lg border bg-blue-50 dark:bg-blue-900/20 p-4 text-sm text-blue-900 dark:text-blue-200">
+                        <div className="rounded-lg border bg-blue-50 dark:bg-blue-900/20 p-4 text-sm wrap-anywhere text-blue-900 dark:text-blue-200">
                             <strong>Draft changes:</strong>
                             {profileDraft?.name && <p>• Name: {profileDraft.name}</p>}
                             {profileDraft?.username && <p>• Username: {profileDraft.username}</p>}

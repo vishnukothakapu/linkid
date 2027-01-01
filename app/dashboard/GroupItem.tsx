@@ -123,10 +123,10 @@ export function GroupItem({
                     </svg>
                 </div>
 
-                <div className="flex items-center gap-2 flex-1">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
                     <button
                         onClick={() => setExpanded((v) => !v)}
-                        className="flex items-center gap-2"
+                        className="flex shrink-0 items-center gap-2"
                         aria-label={expanded ? "Collapse group" : "Expand group"}
                     >
                         {expanded ? (
@@ -155,17 +155,17 @@ export function GroupItem({
                     ) : (
                         <button
                             onClick={() => setExpanded((v) => !v)}
-                            className="flex items-center text-left"
+                            className="flex min-w-0 items-center text-left"
                         >
-                            <span className="font-medium text-sm">{group.label}</span>
-                            <span className="text-xs text-muted-foreground ml-1">
+                            <span className="truncate font-medium text-sm" title={group.label}>{group.label}</span>
+                            <span className="shrink-0 text-xs text-muted-foreground ml-1">
                                 ({children.length} {children.length === 1 ? "link" : "links"})
                             </span>
                         </button>
                     )}
                 </div>
 
-                <div className="flex gap-1">
+                <div className="flex shrink-0 gap-1">
                     {editing ? (
                         <>
                             <Button size="icon" variant="ghost" onClick={handleRename} className="h-7 w-7">

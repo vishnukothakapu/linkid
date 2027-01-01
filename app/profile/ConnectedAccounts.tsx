@@ -1,5 +1,4 @@
 import { Badge } from "@/components/ui/badge";
-import type { Account } from "@prisma/client";
 
 export function ConnectedAccounts({
     accounts,

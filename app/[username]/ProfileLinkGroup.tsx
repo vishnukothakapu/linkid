@@ -41,10 +41,10 @@ export function ProfileLinkGroup({
                     animate={{ rotate: isOpen ? 0 : -90 }}
                     transition={{ duration: 0.2 }}
                 >
-                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                    <ChevronDown className="shrink-0 h-4 w-4 text-muted-foreground" />
                 </motion.div>
-                <span className="font-semibold text-sm">{group.label}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="min-w-0 wrap-anywhere font-semibold text-sm">{group.label}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
                     ({children.length})
                 </span>
             </button>

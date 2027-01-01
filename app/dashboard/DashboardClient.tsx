@@ -542,7 +542,7 @@ async function deleteLink(id: string) {
                     {/* Main Editor Area */}
                     <div className="flex-1 space-y-10 min-w-0">
                         <section>
-                    <h1 className="text-3xl font-bold">Welcome, {username}</h1>
+                    <h1 className="text-3xl font-bold wrap-anywhere">Welcome, {username}</h1>
                     <p className="text-muted-foreground">
                         Manage and share your professional links
                     </p>
@@ -564,7 +564,7 @@ async function deleteLink(id: string) {
                     <AnalyticsOverview workspaceId={workspaceId} />
                 </div>
 
-                <div className="flex gap-4 border-b">
+                <div className="flex gap-4 overflow-x-auto border-b scrollbar-hide">
                     <button 
                         className={`pb-2 px-1 text-sm font-medium ${activeTab === 'links' ? 'border-b-2 border-primary text-foreground' : 'text-muted-foreground'}`}
                         onClick={() => setActiveTab('links')}
@@ -626,9 +626,9 @@ async function deleteLink(id: string) {
                                         ) : (
                                             <ul className="divide-y text-sm">
                                                 {subscribers.map(sub => (
-                                                    <li key={sub.id} className="p-2 px-4 flex justify-between">
-                                                        <span>{sub.email}</span>
-                                                        <span className="text-muted-foreground">{new Date(sub.createdAt).toLocaleDateString("en-US", { timeZone: "UTC" })}</span>
+                                                    <li key={sub.id} className="p-2 px-4 flex justify-between gap-3">
+                                                        <span className="min-w-0 wrap-anywhere">{sub.email}</span>
+                                                        <span className="shrink-0 text-muted-foreground">{new Date(sub.createdAt).toLocaleDateString("en-US", { timeZone: "UTC" })}</span>
                                                     </li>
                                                 ))}
                                             </ul>
