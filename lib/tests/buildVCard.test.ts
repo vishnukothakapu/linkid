@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildVCard } from "@/lib/buildVCard";
+import { buildVCard, foldVCardLine } from "@/lib/buildVCard";
 
 const mockUser = {
   username: "testuser",
@@ -95,6 +95,33 @@ test("buildVCard includes multiple social links", () => {
     card,
     /URL;TYPE=LINKEDIN:https:\/\/linkedin\.com\/in\/testuser/,
   );
+});
+
+test("foldVCardLine folds lines over 75 octets and round-trips through unfolding", () => {
+  const long = `NOTE:${"bio ".repeat(40)}`;
+  const folded = foldVCardLine(long);
+
+  for (const physical of folded.split("\r\n")) {
+    assert.ok(Buffer.byteLength(physical) <= 75, physical);
+  }
+  assert.equal(folded.replaceAll("\r\n ", ""), long);
+  // Short lines are untouched.
+  assert.equal(foldVCardLine("FN:Test User"), "FN:Test User");
+});
+
+test("buildVCard folds long lines without splitting multi-byte characters", () => {
+  const bio = "नमस्ते दुनिया, मैं एक डिज़ाइनर हूँ। ".repeat(6);
+  const card = buildVCard({
+    user: { username: "ada", name: "Ada", bio, email: null, image: null },
+    links: [],
+  });
+
+  for (const physical of card.split("\r\n")) {
+    assert.ok(Buffer.byteLength(physical) <= 75, physical);
+    assert.ok(!physical.includes("�"), "line split inside a multi-byte character");
+  }
+  const escapedBio = bio.replaceAll(",", "\\,").replaceAll("\n", "\\n");
+  assert.ok(card.replaceAll("\r\n ", "").includes(`NOTE:${escapedBio}`));
 });
 
 test("buildVCard handles empty optional values", () => {
