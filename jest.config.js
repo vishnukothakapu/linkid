@@ -11,9 +11,15 @@ const customJestConfig = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testEnvironment: 'jest-environment-jsdom',
   moduleNameMapper: { '^@/(.*)$': '<rootDir>/$1' },
+  // Jest runs the UI component suites (jsdom). Node-runner suites under lib/
+  // and app/api (*.test.ts, node:test style) belong to `npm test` — scoping
+  // testMatch to the UI trees stops Jest from claiming node-style .tsx files
+  // there (e.g. lib/generateResumePDF.test.tsx tried to import the ESM-only
+  // @react-pdf/renderer and registered zero Jest tests).
   testMatch: [
-    "**/__tests__/**/*.test.[jt]s?(x)",
-    "**/?(*.)+(spec|test).[jt]sx"
+    "<rootDir>/__tests__/**/*.test.[jt]s?(x)",
+    "<rootDir>/app/**/*.test.[jt]sx",
+    "<rootDir>/components/**/*.test.[jt]sx",
   ],
 }
 
