@@ -12,12 +12,16 @@ export function ShareProfileButton() {
           title: "Check out my links",
           url: url,
         });
-      } catch (err) {
+      } catch {
         // User cancelled or error occurred
       }
     } else {
-      navigator.clipboard.writeText(url);
-      toast.success("Link copied to clipboard!");
+      try {
+        await navigator.clipboard.writeText(url);
+        toast.success("Link copied to clipboard!");
+      } catch {
+        toast.error("Failed to copy link.");
+      }
     }
   };
 

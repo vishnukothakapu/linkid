@@ -14,16 +14,20 @@ export function LinkIdCard({
 }) {
   const [copied, setCopied] = useState(false);
 
-  function copyProfile() {
-    navigator.clipboard.writeText(`linkid.qzz.io/${username}`);
-    setCopied(true);
-    toast.success("Profile link copied successfully!");
-    setTimeout(() => setCopied(false), 1200);
+  async function copyProfile() {
+    try {
+      await navigator.clipboard.writeText(`linkid.qzz.io/${username}`);
+      setCopied(true);
+      toast.success("Profile link copied successfully!");
+      setTimeout(() => setCopied(false), 1200);
+    } catch {
+      toast.error("Failed to copy link.");
+    }
   }
 
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border bg-card p-2 shadow-sm">
-      <div className="flex items-center w-full sm:w-auto px-2">
+      <div className="flex min-w-0 items-center w-full sm:w-auto px-2">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 mr-3 shrink-0">
             <Link2 className="h-5 w-5 text-primary" />
         </div>
