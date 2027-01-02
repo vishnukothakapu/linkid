@@ -10,6 +10,33 @@ export type PublicProfileUser = {
 
 export type VCardUser = PublicProfileUser;
 
+// RFC 6350 §3.2: vCard lines SHOULD NOT exceed 75 octets; longer lines are
+// folded with CRLF + a single space. Folding must never split a multi-byte
+// character, so length is measured in UTF-8 bytes per code point.
+const MAX_LINE_OCTETS = 75;
+
+export function foldVCardLine(line: string): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(line).length <= MAX_LINE_OCTETS) return line;
+
+  const parts: string[] = [];
+  let current = "";
+  let currentBytes = 0;
+  for (const char of line) {
+    const charBytes = encoder.encode(char).length;
+    if (currentBytes + charBytes > MAX_LINE_OCTETS) {
+      parts.push(current);
+      current = ` ${char}`;
+      currentBytes = 1 + charBytes;
+    } else {
+      current += char;
+      currentBytes += charBytes;
+    }
+  }
+  if (current) parts.push(current);
+  return parts.join("\r\n");
+}
+
 export function buildVCard({
   user,
   links,
@@ -27,24 +54,29 @@ export function buildVCard({
       .replace(/;/g, "\\;");
   const sanitizeUri = (value: string) => value.replace(/[\r\n]/g, "").trim();
 
-  let vcard = `BEGIN:VCARD${CRLF}`;
-  vcard += `VERSION:3.0${CRLF}`;
-  vcard += `FN:${escapeText(user.name ?? user.username ?? "")}${CRLF}`;
-  vcard += `N:${escapeText(user.name ?? user.username ?? "")};;;;${CRLF}`;
+  const lines: string[] = [
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    `FN:${escapeText(user.name ?? user.username ?? "")}`,
+    `N:${escapeText(user.name ?? user.username ?? "")};;;;`,
+  ];
 
   if (user.email)
-    vcard += `EMAIL;TYPE=INTERNET:${escapeText(user.email)}${CRLF}`;
-  if (user.bio) vcard += `NOTE:${escapeText(user.bio)}${CRLF}`;
-  if (user.image) vcard += `PHOTO;VALUE=URI:${sanitizeUri(user.image)}${CRLF}`;
+    lines.push(`EMAIL;TYPE=INTERNET:${escapeText(user.email)}`);
+  if (user.bio) lines.push(`NOTE:${escapeText(user.bio)}`);
+  if (user.image) lines.push(`PHOTO;VALUE=URI:${sanitizeUri(user.image)}`);
 
   for (const link of links) {
-    vcard += `URL;TYPE=${escapeText(link.platform.toUpperCase())}:${sanitizeUri(link.url)}${CRLF}`;
+    lines.push(
+      `URL;TYPE=${escapeText(link.platform.toUpperCase())}:${sanitizeUri(link.url)}`,
+    );
   }
 
   if (user.username) {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL?.replace(/\/+$/, "") || "http://localhost:3000";
-    vcard += `URL:${sanitizeUri(`${baseUrl}/${user.username}`)}${CRLF}`;
+    lines.push(`URL:${sanitizeUri(`${baseUrl}/${user.username}`)}`);
   }
-  vcard += `END:VCARD${CRLF}`;
-  return vcard;
+  lines.push("END:VCARD");
+
+  return `${lines.map(foldVCardLine).join(CRLF)}${CRLF}`;
 }
