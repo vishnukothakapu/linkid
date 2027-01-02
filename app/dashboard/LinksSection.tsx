@@ -461,8 +461,8 @@ export function LinksSection({
         <Card>
             <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <CardTitle>Your Links</CardTitle>
-                <div className="flex flex-1 items-center justify-end gap-2">
-                    <div className="relative w-full max-w-xs">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-1 sm:flex-row sm:items-center sm:justify-end">
+                    <div className="relative w-full sm:max-w-xs">
                         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             type="search"
@@ -483,7 +483,7 @@ export function LinksSection({
                             </button>
                         )}
                     </div>
-                    <div className="flex shrink-0 gap-2">
+                    <div className="flex flex-wrap gap-2 sm:shrink-0 sm:flex-nowrap">
                     <Button size="sm" variant="outline" onClick={onExport}>
                         Export CSV
                     </Button>

@@ -49,7 +49,7 @@ export function BulkVisibility({ links, save }: {
     return (
         <details className="rounded-lg border p-3 text-sm">
             <summary className="cursor-pointer font-medium">Manage link visibility ({chosen.length} selected)</summary>
-            <fieldset disabled={busy} className="mt-3 space-y-3">
+            <fieldset disabled={busy} className="mt-3 min-w-0 space-y-3">
                 <legend className="sr-only">Select links to update</legend>
                 <div className="max-h-64 overflow-y-auto">
                     {rows.map(row => (
@@ -58,7 +58,7 @@ export function BulkVisibility({ links, save }: {
                                 setMessage("");
                                 setSelected(ids => ids.includes(row.id) ? ids.filter(id => id !== row.id) : [...ids, row.id]);
                             }} />
-                            <span className="min-w-0 flex-1">{row.label || row.platform}
+                            <span className="min-w-0 flex-1 wrap-anywhere">{row.label || row.platform}
                                 <span className="block truncate text-xs text-muted-foreground">{row.url}</span>
                             </span>
                             {row.isPublic ? "Public" : "Private"}

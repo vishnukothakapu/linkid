@@ -139,7 +139,7 @@ export default function AboutPage() {
                       <Mail className="h-5 w-5" />
                     </div>
                     <div>
-                      <a href="mailto:support@linkid.qzz.io" className="font-semibold text-zinc-900 hover:underline dark:text-white">
+                      <a href="mailto:support@linkid.qzz.io" className="wrap-anywhere font-semibold text-zinc-900 hover:underline dark:text-white">
                         support@linkid.qzz.io
                       </a>
                       <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Email us for general inquiries.</p>

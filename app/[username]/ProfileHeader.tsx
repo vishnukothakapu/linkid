@@ -21,12 +21,12 @@ export function ProfileHeader(props: ProfileHeader) {
             </div>
             <div>
                 <h1 className="text-2xl font-bold flex items-center justify-center gap-1">
-                    {name ?? username}
-                    {isVerified && <BadgeCheck className="w-5 h-5 text-blue-500 fill-blue-500/20" />}
+                    <span className="min-w-0 wrap-anywhere">{name ?? username}</span>
+                    {isVerified && <BadgeCheck className="shrink-0 w-5 h-5 text-blue-500 fill-blue-500/20" />}
                 </h1>
-                <p className="text-sm text-muted-foreground">@{username}</p>
+                <p className="text-sm text-muted-foreground wrap-anywhere">@{username}</p>
                 {bio && (
-                    <p className="text-sm text-balance mt-3">
+                    <p className="text-sm text-balance wrap-anywhere mt-3">
                         {bio}
                     </p>
                 )}

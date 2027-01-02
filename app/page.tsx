@@ -53,7 +53,7 @@ export default async function Home() {
       },
     },
   });
-  const demoImage = demoWorkspace?.members[0]?.user?.image || "https://github.com/vishnukothakapu.png";
+  const demoImage = demoWorkspace?.members[0]?.user?.image || "https://avatars.githubusercontent.com/vishnukothakapu";
 
   // Split into two arrays if you want an asynchronous double-row marquee feel,
   // or keep it in one loop. Here all features are passed cleanly into the marquee track rows.
@@ -119,7 +119,7 @@ export default async function Home() {
           {" "}
           <div className="absolute inset-0 -z-20 bg-[linear-gradient(to_right,rgba(124,58,237,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(99,102,241,0.08)_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:linear-gradient(to_bottom,black,transparent_88%)] dark:bg-[linear-gradient(to_right,rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)]" />
           <div className="absolute inset-x-0 top-0 -z-10 h-96 bg-gradient-to-b from-violet-200/70 via-indigo-100/40 to-transparent blur-2xl dark:from-violet-700/20 dark:via-indigo-700/10" />
-          <div className="mx-auto grid w-full max-w-7xl items-center gap-12 lg:grid-cols-[1.06fr_0.94fr]">
+          <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 lg:grid-cols-[1.06fr_0.94fr]">
             <div className="mx-auto max-w-3xl text-center lg:mx-0 lg:text-left">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-violet-200/70 bg-white/70 px-4 py-2 text-sm font-medium text-violet-700 shadow-sm backdrop-blur-xl dark:border-violet-400/20 dark:bg-white/5 dark:text-violet-200">
                 <SparkDot />
@@ -204,7 +204,7 @@ export default async function Home() {
                       </span>
                       <ArrowUpRight className="h-4 w-4 text-violet-600 dark:text-violet-300" />
                     </div>
-                    <p className="mt-2 font-mono text-sm text-zinc-500 dark:text-zinc-400">
+                    <p className="mt-2 font-mono text-sm wrap-anywhere text-zinc-500 dark:text-zinc-400">
                       linkid.qzz.io/username/github
                     </p>
                   </div>
@@ -631,7 +631,7 @@ function PreviewLink({
 
 function StatCard({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-2xl border border-violet-200/60 bg-white/40 p-5 text-center shadow-lg shadow-violet-500/10 ring-1 ring-violet-200/30 backdrop-blur-2xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-300/70 hover:bg-white/60 hover:shadow-xl hover:shadow-violet-500/15 dark:border-white/10 dark:bg-white/[0.04] dark:shadow-black/20 dark:ring-0 dark:hover:border-violet-200 dark:hover:shadow-xl dark:hover:shadow-violet-950/10">
+    <div className="rounded-2xl border border-violet-200/60 bg-white/40 px-2 py-5 text-center shadow-lg shadow-violet-500/10 ring-1 ring-violet-200/30 backdrop-blur-2xl sm:px-5 transition-all duration-300 hover:-translate-y-1 hover:border-violet-300/70 hover:bg-white/60 hover:shadow-xl hover:shadow-violet-500/15 dark:border-white/10 dark:bg-white/[0.04] dark:shadow-black/20 dark:ring-0 dark:hover:border-violet-200 dark:hover:shadow-xl dark:hover:shadow-violet-950/10">
       <div className="text-2xl font-black tracking-tight text-violet-700 dark:text-violet-200 sm:text-3xl">
         {value}
       </div>

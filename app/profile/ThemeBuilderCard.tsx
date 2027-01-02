@@ -154,7 +154,7 @@ export function ThemeBuilderCard({
     themeCustom !== (initialThemeCustom || "");
 
   return (
-    <Card className="grid gap-6 md:grid-cols-2">
+    <Card className="grid grid-cols-1 gap-6 md:grid-cols-2">
       {/* Editor Controls */}
       <div className="flex flex-col justify-between p-6">
         <div className="space-y-5">
@@ -336,7 +336,7 @@ export function ThemeBuilderCard({
             </div>
 
             {userBio && (
-              <div className="mt-2.5 text-xs opacity-90 line-clamp-2">
+              <div className="mt-2.5 text-xs opacity-90 line-clamp-2 max-w-full wrap-anywhere">
                 {userBio}
               </div>
             )}

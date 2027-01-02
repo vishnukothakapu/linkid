@@ -17,7 +17,7 @@ export default function UsernameNotFound() {
           404
         </div>
 
-        <h1 className="mt-3 text-2xl font-semibold text-foreground">
+        <h1 className="mt-3 text-2xl font-semibold text-foreground wrap-anywhere">
           @{username} doesn&apos;t exist yet
         </h1>
 
@@ -28,14 +28,14 @@ export default function UsernameNotFound() {
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <Link
             href={`/register?username=${encodeURIComponent(username)}`}
-            className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+            className="min-w-0 wrap-anywhere rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             Claim @{username} on LinkID
           </Link>
 
           <Link
             href="/"
-            className="rounded-lg border px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+            className="shrink-0 rounded-lg border px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
           >
             Go home
           </Link>

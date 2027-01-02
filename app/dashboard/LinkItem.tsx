@@ -118,13 +118,17 @@ export function LinkItem({
         }
     };
 
-    function copy() {
-        navigator.clipboard.writeText(
-            `linkid.qzz.io/${username}/${link.alias || link.platform}`
-        );
-        setCopied(true);
-        toast.success("Copied");
-        setTimeout(() => setCopied(false), 1200);
+    async function copy() {
+        try {
+            await navigator.clipboard.writeText(
+                `linkid.qzz.io/${username}/${link.alias || link.platform}`
+            );
+            setCopied(true);
+            toast.success("Copied");
+            setTimeout(() => setCopied(false), 1200);
+        } catch {
+            toast.error("Failed to copy link.");
+        }
     }
 
     async function save() {
@@ -228,7 +232,7 @@ export function LinkItem({
                         )}
                     </Button>
 
-                    <Button size="icon" variant="ghost" onClick={copy} className="h-8 w-8 text-muted-foreground hover:text-foreground">
+                    <Button size="icon" variant="ghost" onClick={copy} aria-label={`Copy ${link.label || link.platform} link`} className="h-8 w-8 text-muted-foreground hover:text-foreground">
                         {copied ? (
                             <Check className="h-4 w-4 text-green-600" />
                         ) : (

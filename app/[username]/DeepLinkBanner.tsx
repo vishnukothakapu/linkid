@@ -60,7 +60,7 @@ export function DeepLinkBanner({
                 className="mb-4 flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-foreground"
             >
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                <div className="flex-1">
+                <div className="min-w-0 flex-1 wrap-anywhere">
                     <p className="font-medium">This deep link has expired.</p>
                     <p className="text-xs text-muted-foreground">
                         You&apos;re viewing {username}&apos;s full profile instead.{" "}
@@ -80,7 +80,7 @@ export function DeepLinkBanner({
                 className="mb-4 flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground"
             >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-                <div className="flex-1">
+                <div className="min-w-0 flex-1 wrap-anywhere">
                     <p className="font-medium">Invalid deep link</p>
                     <p className="text-xs text-muted-foreground">
                         {deepLink.reason} Showing {username}&apos;s full profile instead.{" "}
@@ -106,7 +106,7 @@ export function DeepLinkBanner({
                 className="mb-4 flex items-start gap-3 rounded-lg border border-border bg-background/90 p-3 text-sm text-foreground"
             >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                <div className="flex-1">
+                <div className="min-w-0 flex-1 wrap-anywhere">
                     <p className="font-medium">Requested section or link wasn&apos;t found.</p>
                     <p className="text-xs text-muted-foreground">
                         Showing {username}&apos;s full profile instead.{" "}
@@ -127,7 +127,7 @@ export function DeepLinkBanner({
             className="mb-4 flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm text-foreground"
         >
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            <p className="flex-1">{deepLink.note}</p>
+            <p className="min-w-0 flex-1 wrap-anywhere">{deepLink.note}</p>
         </div>
     );
 }

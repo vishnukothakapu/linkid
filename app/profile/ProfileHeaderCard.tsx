@@ -311,13 +311,13 @@ export function ProfileHeaderCard({
                         />
                     </div>
 
-                    <div className="flex-1 space-y-0.5 sm:space-y-1">
-                        <h1 className="text-xl font-semibold sm:text-2xl">
+                    <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
+                        <h1 className="text-xl font-semibold wrap-anywhere sm:text-2xl">
                             {user.name ?? user.username}
                         </h1>
 
                         {user.username && (
-                            <code className="text-xs text-muted-foreground sm:text-sm">
+                            <code className="wrap-anywhere text-xs text-muted-foreground sm:text-sm">
                                 linkid.qzz.io/{user.username}
                             </code>
                         )}
