@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
-import { renderToBuffer } from "@react-pdf/renderer";
+import { renderPdfToBuffer } from "@/lib/pdfFonts";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
@@ -157,7 +157,7 @@ export async function GET(req: NextRequest) {
             day: "numeric",
         });
 
-        const buffer = await renderToBuffer(
+        const buffer = await renderPdfToBuffer(
             generateAnalyticsPDF({ summary, displayName, generatedDate })
         );
 

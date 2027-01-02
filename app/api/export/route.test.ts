@@ -31,7 +31,10 @@ mock.module("@/lib/generateResumePDF", {
     namedExports: { generateResumePDF: () => ({ type: "resume-document" }) },
 });
 mock.module("@react-pdf/renderer", {
-    namedExports: { renderToBuffer: async () => Buffer.from("pdf-bytes") },
+    namedExports: {
+        renderToBuffer: async () => Buffer.from("pdf-bytes"),
+        Font: { register: () => {}, clear: () => {}, load: async () => {} },
+    },
 });
 
 const routes: [string, "vcf" | "pdf", () => Promise<Response>][] = [

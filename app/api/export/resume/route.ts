@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { renderToBuffer } from "@react-pdf/renderer";
+import { renderPdfToBuffer } from "@/lib/pdfFonts";
 import { generateResumePDF } from "@/lib/generateResumePDF";
 import { resolvePdfAvatar } from "@/lib/resolvePdfAvatar";
 import { exportDisposition } from "@/lib/exportFilename";
@@ -49,7 +49,7 @@ export async function GET() {
 
     const avatar = await resolvePdfAvatar(user.image);
 
-    const buffer = await renderToBuffer(
+    const buffer = await renderPdfToBuffer(
       generateResumePDF({
         user,
         links: workspaceData.links,

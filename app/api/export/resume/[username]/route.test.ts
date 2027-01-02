@@ -44,6 +44,7 @@ mock.module("@/lib/generateResumePDF", {
 mock.module("@react-pdf/renderer", {
     namedExports: {
         renderToBuffer: async () => Buffer.from("pdf-bytes"),
+        Font: { register: () => {}, clear: () => {}, load: async () => {} },
     },
 });
 

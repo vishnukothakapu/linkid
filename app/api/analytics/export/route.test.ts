@@ -45,6 +45,7 @@ mock.module("@/lib/workspace", {
 mock.module("@react-pdf/renderer", {
     namedExports: {
         renderToBuffer: async () => Buffer.from("pdf"),
+        Font: { register: () => {}, clear: () => {}, load: async () => {} },
     },
 });
 
